@@ -28,7 +28,7 @@ const modular = () => {
     `<circle cx="${300 + i * 6}" cy="${300 - i * 4}" r="${250 - i * 26}" fill="${['#1b998b', '#2d3047', '#fffd82', '#ff9b71', '#e84855'][i % 5]}"/>`).join('');
   return svg(`<rect width="600" height="600" fill="#2d3047"/>${rings}
     <rect x="0" y="0" width="600" height="120" fill="#2d3047" opacity="0.92"/>
-    ${text(36, 76, 46, '#fffd82', 'ADA &amp; THE OSCILLATORS', 'letter-spacing="2"')}
+    ${text(36, 76, 40, '#fffd82', 'ADA &amp; THE OSCILLATORS', 'letter-spacing="1"')}
     ${text(36, 572, 40, '#ffffff', 'Moonlight Modular', 'font-style="italic"')}`);
 };
 
