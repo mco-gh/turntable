@@ -2,7 +2,7 @@
 import { KEYS, read, write, loadSettings, saveSettings, sanitizeSettings } from './store.js';
 import * as spotify from './spotify.js';
 import { DemoEngine, demoAlbums, demoAlbum } from './demo.js';
-import { Deck, radiusForProgress, R_OUTER } from './deck.js';
+import { Deck } from './deck.js';
 import { findLyrics, parseLrc } from './lyrics.js';
 import * as sound from './sound.js';
 
@@ -50,6 +50,9 @@ function spotifyEngine() {
   }
   return spotifyEngineCache.engine;
 }
+/** Singles and short EPs come on a 7-inch 45, like they used to. */
+const isSeven = (album) => album?.type === 'single' && (album.tracks?.length ?? album.totalTracks ?? 99) <= 6;
+
 const engineFor = (album) => (album?.source === 'demo' ? demoEngine : spotifyEngine());
 
 const now = {
@@ -175,7 +178,7 @@ function loadAlbum(album) {
   now.lastIndex = -1;
   now.lastPos = 0;
   now.sawPlaying = false;
-  const rpm = settings.speed === '45' || (settings.speed === 'auto' && album.type === 'single' && album.tracks.length <= 6) ? 45 : 33.33;
+  const rpm = settings.speed === '45' || (settings.speed === 'auto' && isSeven(album)) ? 45 : 33.33;
   setSpeed(rpm);
 }
 
@@ -192,7 +195,7 @@ async function dropNeedle(index, positionMs, my = job) {
   if (!album) return;
   setMode('busy');
   const start = now.offsets[index] + positionMs;
-  const r = start === 0 ? R_OUTER : radiusForProgress(start / now.total);
+  const r = start === 0 ? deck.rOuter : deck.radiusFor(start / now.total);
   deck.spin(true);   // the platter gets up to speed while the arm swings over
   const swung = await deck.cueTo(r, { lower: false });
   if (!swung || my !== job) return;
@@ -232,7 +235,7 @@ async function resume() {
   engine().unlock();
   const st = engine().state();
   const elapsed = now.offsets[now.index] + now.positionMs;
-  const r = radiusForProgress(elapsed / now.total);
+  const r = deck.radiusFor(elapsed / now.total);
   await Promise.race([deck.spin(true), wait(700)]);
   if (my !== job) return;
   if (!st) { await dropNeedle(now.index, now.positionMs, my); return; }
@@ -332,7 +335,7 @@ setInterval(() => {
     now.lastIndex = now.index;
     now.lastPos = now.positionMs;
     const elapsed = now.offsets[now.index] + now.positionMs;
-    deck.track(radiusForProgress(elapsed / now.total));
+    deck.track(deck.radiusFor(elapsed / now.total));
   }
   if (lastTrackShown !== now.index) {
     lastTrackShown = now.index;
@@ -509,6 +512,7 @@ function applyRecordLook(album, colors = lastColors) {
     color: c.label,
     ink: c.ink,
   });
+  deck.setSize(isSeven(album) ? 7 : 12);
   deck.setVinyl(settings.vinyl, c.label);
   deck.setTrackGaps(now.album === album ? now.offsets.map((o) => o / now.total) : []);
 }
@@ -669,6 +673,7 @@ function cardFor(album) {
   img.loading = 'lazy';
   img.width = 300;
   img.height = 300;
+  if (isSeven(album)) sleeve.classList.add('seven');
   sleeve.append(peek, img);
   const meta = document.createElement('span');
   meta.className = 'card-meta';
@@ -942,7 +947,7 @@ $('vinyl').addEventListener('change', (e) => update({ vinyl: e.target.value }));
 $('speed').addEventListener('change', (e) => {
   update({ speed: e.target.value });
   if (now.album) {
-    const rpm = settings.speed === '45' || (settings.speed === 'auto' && now.album.type === 'single' && now.album.tracks.length <= 6) ? 45 : 33.33;
+    const rpm = settings.speed === '45' || (settings.speed === 'auto' && isSeven(now.album)) ? 45 : 33.33;
     setSpeed(rpm);
   }
 });

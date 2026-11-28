@@ -5,9 +5,12 @@
 const C = { x: 38, y: 35.4 };          // platter center
 const PIVOT = { x: 82, y: 13 };        // tone arm pivot
 const STYLUS0 = { x: 79.0, y: 64.97 }; // the stylus tip with the arm at rest (0°)
-export const R_OUTER = 28.4;           // lead-in groove
-export const R_INNER = 10.9;           // run-out groove
-const R_RUNOUT = 10.0;
+// Record sizes, in deck units: the record's radius, the lead-in groove, the last
+// groove, and the run-out groove. A 12" LP, and a 7" single (an old-school 45).
+const SIZES = {
+  12: { r: 29.3, outer: 28.4, inner: 10.9, runout: 10.0 },
+  7: { r: 17.1, outer: 16.4, inner: 10.6, runout: 10.0 },
+};
 const REST = { phi: 0, lift: 0 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -35,8 +38,6 @@ export function phiForRadius(r) {
   return (lo + hi) / 2;
 }
 
-/** Map how far through the album we are (0–1) to a groove radius. */
-export const radiusForProgress = (p) => lerp(R_OUTER, R_INNER, clamp(p, 0, 1));
 
 function rectTransform(from, to) {
   return `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`;
@@ -80,10 +81,23 @@ export class Deck {
     this.el.record.style.setProperty('--label-ink', ink);
   }
 
+  /** 12 for an LP, 7 for a 45. Set it before the record comes out of its sleeve. */
+  setSize(size) {
+    this.size = SIZES[size] ? String(size) : '12';
+    this.el.record.dataset.size = this.size;
+    this.el.sheen.dataset.size = this.size;
+  }
+
+  get sz() { return SIZES[this.size ?? '12']; }
+  get rOuter() { return this.sz.outer; }
+
+  /** Map how far through the record we are (0–1) to a groove radius. */
+  radiusFor(p) { return lerp(this.sz.outer, this.sz.inner, clamp(p, 0, 1)); }
+
   /** Draw the shiny gaps between tracks, where each track starts (0–1 through the album). */
   setTrackGaps(fractions) {
     const rings = fractions.filter((p) => p > 0.005 && p < 0.995).map((p) => {
-      const r = (radiusForProgress(p) / 29.3) * 100;
+      const r = (this.radiusFor(p) / this.sz.r) * 100;
       return `radial-gradient(circle closest-side, transparent ${(r - 0.7).toFixed(2)}%, rgb(0 0 0 / 0.7) ${(r - 0.35).toFixed(2)}%, rgb(255 255 255 / 0.1) ${r.toFixed(2)}%, transparent ${(r + 0.45).toFixed(2)}%)`;
     });
     this.el.record.style.setProperty('--gaps', rings.join(', ') || 'none');
@@ -153,7 +167,7 @@ export class Deck {
   track(r) { this.follow = r; }
 
   get armAtRest() { return this.phi < 1; }
-  runoutRadius() { return R_RUNOUT; }
+  runoutRadius() { return this.sz.runout; }
 
   // ───────── Record changing ─────────
   #scale(min = 0) { return reducedMotion.matches ? Math.min(this.timeScale, min) : this.timeScale; }

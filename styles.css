@@ -323,6 +323,43 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 }
 .record[data-vinyl="clear"] + .sheen { opacity: 0.6; }
 
+/* An old-school 7-inch 45: smaller, a big label, and a yellow spindle adapter ("spider")
+   in the wide center hole. Positions are the deck's units: center (38, 35.4), radius 17.1. */
+.record[data-size="7"], .sheen[data-size="7"] { left: 20.9%; top: 26.143%; inline-size: 34.2%; }
+.record[data-size="7"] .grooves {
+  background:
+    var(--gaps),
+    radial-gradient(circle closest-side, transparent 52.5%, rgb(0 0 0 / 0.4) 53.5%, transparent 55.5%),
+    radial-gradient(circle closest-side, transparent 60.5%, rgb(255 255 255 / 0.08) 61.5%, transparent 62.5%),
+    repeating-radial-gradient(circle closest-side, rgb(255 255 255 / 0.05) 0 0.35%, transparent 0.45% 0.95%),
+    radial-gradient(circle closest-side, transparent 95.5%, rgb(255 255 255 / 0.2) 97%, transparent 99%);
+}
+.record[data-size="7"] .label {
+  inline-size: 51%;
+  padding: 4.2cqw 5cqw 3.4cqw;
+  background:
+    radial-gradient(circle, transparent 47%, rgb(0 0 0 / 0.14) 48%, transparent 49.5%),
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.25), transparent 55%),
+    var(--label);
+}
+.record[data-size="7"] .label-artist { font-size: 3.5cqw; -webkit-line-clamp: 1; }
+.record[data-size="7"] .label-title { font-size: 3cqw; }
+.record[data-size="7"] .label-side { font-size: 2cqw; }
+.record[data-size="7"] .label-hole {
+  inline-size: 21.5cqw; margin-block: 0.8cqw;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='49' fill='%23141416'/%3E%3Ccircle r='43.5' fill='none' stroke='%23c98a12' stroke-width='11'/%3E%3Ccircle r='43.5' fill='none' stroke='%23f2b134' stroke-width='8'/%3E%3Cg fill='%23f2b134' stroke='%23c98a12' stroke-width='1.2'%3E%3Cpath d='M-5 -12 L-7.5 -40 L7.5 -40 L5 -12Z'/%3E%3Cpath d='M-5 -12 L-7.5 -40 L7.5 -40 L5 -12Z' transform='rotate(120)'/%3E%3Cpath d='M-5 -12 L-7.5 -40 L7.5 -40 L5 -12Z' transform='rotate(240)'/%3E%3Ccircle r='15'/%3E%3C/g%3E%3Ccircle r='11' fill='none' stroke='%23ffd57a' stroke-width='1.5' opacity='0.8'/%3E%3Ccircle r='5' fill='%23c7cad0' stroke='%235c6168' stroke-width='1'/%3E%3Ccircle r='1.6' cx='-1.5' cy='-1.5' fill='%23fff'/%3E%3C/svg%3E") center / 100% no-repeat;
+  box-shadow: none;
+}
+.sheen[data-size="7"] { mask: radial-gradient(circle closest-side, transparent 50%, #000 52% 96%, transparent 98%); }
+
+/* In the crate, singles peek out as 45s too */
+.card-sleeve.seven .card-peek {
+  inset: 14%;
+  background:
+    radial-gradient(circle closest-side, #f2b134 0 7%, #141416 7.5% 15%, #f2b134 15.5% 20.5%, #e8572a 21.5% 51%, #111 52%),
+    #111;
+}
+
 /* Controls on the plinth */
 .deck-ctl { position: absolute; padding: 0; border: 0; background: none; touch-action: manipulation; }
 .deck-ctl.cue {
