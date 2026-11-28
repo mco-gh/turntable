@@ -16,7 +16,6 @@ A fully static, installable progressive web app: no server code, no build step.
   you are, with real gaps in the grooves where each track starts
 - Synced lyrics from [LRCLIB](https://lrclib.net) (click a line to jump there)
 - Album info, track list, seek, volume, keyboard shortcuts (Space, ←/→, L, E, /)
-- Singles and short EPs come on an old-school 7-inch 45, with a yellow spindle adapter
 - Singles and short EPs come on an old-school 7-inch 45, spider adapter and all
 - Settings: walnut / teak / mod white / midnight finish; black, colored, splatter or
   clear vinyl; 33⅓ / 45 / automatic; animation speed; what to do at the end of the
