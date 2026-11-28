@@ -1,0 +1,79 @@
+# Turntable
+
+Play any Spotify album on a retro record player. Search for an album and click it:
+the sleeve flies over, the record slides out, drops onto the platter, the tone arm
+swings over and the needle comes down, and the music streams from Spotify while the
+record turns and the arm creeps toward the middle, groove by groove.
+
+A fully static, installable progressive web app: no server code, no build step.
+
+## Features
+
+- Album search (Spotify Web API) and your saved albums
+- Playback in the browser (Spotify Web Playback SDK), or remote control of any
+  Spotify Connect device
+- The record-changing animation; a tone arm that tracks how far through the album
+  you are, with real gaps in the grooves where each track starts
+- Synced lyrics from [LRCLIB](https://lrclib.net) (click a line to jump there)
+- Album info, track list, seek, volume, keyboard shortcuts (Space, ←/→, L, E, /)
+- Settings: walnut / teak / mod white / midnight finish; black, colored, splatter or
+  clear vinyl; 33⅓ / 45 / automatic; animation speed; what to do at the end of the
+  album; synthesized vinyl crackle; speaker motion; auto-lyrics; screen wake lock;
+  singles and EPs in search; light / dark / system
+- Demo records (invented albums with drawn covers) so the whole show works with no
+  Spotify account
+
+## Spotify setup (each person uses their own Client ID)
+
+Nothing secret lives in this repo. Turntable signs in with Authorization Code + PKCE,
+which needs only a Client ID, and each person pastes their own in Settings:
+
+1. At https://developer.spotify.com/dashboard, create an app (needs Spotify Premium).
+2. Add the Redirect URI Settings shows: `https://mco.dev/turntable/` live, or
+   `http://127.0.0.1:4174/turntable/` locally (Spotify rejects `localhost`).
+3. Tick **Web API** and **Web Playback SDK**, then paste the Client ID into Settings.
+4. In Development Mode, add other users (up to five) under User Management.
+
+Tokens and settings are kept in the browser's localStorage (`turntable:*`).
+
+Spotify's February 2026 API changes: search returns at most 10 results a page, so
+"More albums" pages through; the batch album endpoint is gone, so albums load one at a
+time with `GET /albums/{id}`.
+
+## Where it lives
+
+Published at https://mco.dev/turntable/. This repo is mounted in
+[mco-gh/mco.dev](https://github.com/mco-gh/mco.dev) (a Hugo site) as a git submodule at
+`static/turntable`, so **everything in this repo is public** at `https://mco.dev/turntable/...`.
+
+## Run it locally
+
+From a checkout of mco.dev, serve the site's `static/` folder so URLs match production:
+
+    python3 -m http.server 4174 --directory static
+
+Then open http://127.0.0.1:4174/turntable/. The service worker isn't registered on
+127.0.0.1 or localhost, so reloads always get fresh files.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.html`, `styles.css` | the page, the turntable and speaker drawings, and their look |
+| `app.js` | the glue: putting records on, controls, now playing, search, lyrics, settings |
+| `deck.js` | the platter, tone-arm geometry and motion, speakers, the sleeve/record animation |
+| `spotify.js` | PKCE sign-in, the Web API, and the browser (SDK) and Connect playback engines |
+| `demo.js` | demo albums with SVG covers, and a silent clock-driven engine |
+| `lyrics.js` | LRCLIB lookup and LRC parsing |
+| `sound.js` | Web Audio crackle, needle drop and tick |
+| `store.js` | settings and localStorage |
+| `sw.js`, `manifest.webmanifest`, `icons/` | offline support and installing |
+
+Icons are rendered from `icons/icon.svg` and `build/icons/full-bleed.svg` with
+`bash build/icons/render.sh` (headless Chrome).
+
+## Notes
+
+Spotify's audio is DRM-protected and can't be analyzed in the browser (and its
+audio-analysis API is closed to new apps), so the speakers move to a stand-in groove
+rather than the actual music.

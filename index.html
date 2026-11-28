@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Turntable — play any Spotify album on a retro record player</title>
+  <meta name="description" content="Search Spotify for an album, slide the record out of its sleeve, drop the needle and listen on a retro turntable with speakers, synced lyrics and vinyl crackle.">
+  <meta name="color-scheme" content="light">
+  <script>
+    try { document.querySelector('meta[name="color-scheme"]').content = JSON.parse(localStorage.getItem('turntable:scheme')) ?? 'light'; } catch {}
+  </script>
+  <meta name="theme-color" content="#fbefdc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1a1220" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Turntable">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <a class="brand" href="./">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="14" cy="17" r="12.5" fill="#1d1517"/>
+          <circle cx="14" cy="17" r="9.5" fill="none" stroke="#fff" stroke-opacity="0.18" stroke-width="0.8"/>
+          <circle cx="14" cy="17" r="6.8" fill="none" stroke="#fff" stroke-opacity="0.14" stroke-width="0.8"/>
+          <circle cx="14" cy="17" r="4.4" class="logo-label"/>
+          <circle cx="14" cy="17" r="1" fill="#fff"/>
+          <path d="M28 3.5 22 21.5" stroke="#c9ccd2" stroke-width="1.9" stroke-linecap="round"/>
+          <rect x="19.6" y="20" width="4.2" height="3" rx="0.8" transform="rotate(18 21.7 21.5)" fill="#f2b134"/>
+          <circle cx="28" cy="3.5" r="2.4" fill="#f2b134"/>
+        </svg>
+        <span>Turntable</span>
+      </a>
+      <p class="credit">Made with ❤️ by <a href="https://mco.dev/">Marc</a><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>All apps</a></p>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" type="button" id="lyrics-btn" aria-label="Lyrics" title="Lyrics (L)" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h10M5 10h14M5 14h8M5 18h6"/><path d="M17.5 13.5v6"/><circle cx="16" cy="19.5" r="1.6"/><path d="M17.5 13.5c1.2.2 2.3.9 2.8 2"/></svg>
+      </button>
+      <button class="icon-btn" type="button" command="show-modal" commandfor="about" aria-label="About" title="About">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.75" r="0.6" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn" type="button" id="settings-btn" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M6 14.5v5" /><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="layout">
+      <div class="listening">
+        <!-- The hi-fi: two speakers and the turntable on a sunset wall -->
+        <section class="stage" id="stage" aria-label="Turntable">
+          <div class="speaker" data-side="left" aria-hidden="true">
+            <div class="cab">
+              <div class="badge">Turntable</div>
+              <div class="driver tweeter"><div class="cone"></div></div>
+              <div class="driver woofer"><div class="cone"></div></div>
+              <div class="port"></div>
+            </div>
+          </div>
+
+          <div class="deck-wrap">
+            <div class="deck" id="deck">
+              <svg class="deck-base" viewBox="0 0 100 70" aria-hidden="true">
+                <defs>
+                  <linearGradient id="g-alu" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#f3f4f6"/><stop offset="0.45" stop-color="#b9bdc4"/><stop offset="0.55" stop-color="#e7e9ec"/><stop offset="1" stop-color="#8d929a"/>
+                  </linearGradient>
+                  <radialGradient id="g-mat" cx="0.5" cy="0.5" r="0.5">
+                    <stop offset="0" stop-color="#2a2a2d"/><stop offset="1" stop-color="#151517"/>
+                  </radialGradient>
+                  <linearGradient id="g-plate" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" style="stop-color: var(--plate-hi)"/><stop offset="1" style="stop-color: var(--plate-lo)"/>
+                  </linearGradient>
+                  <pattern id="p-grain" width="40" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-4)">
+                    <path d="M0 1.2 Q10 0.4 20 1.4 T40 1.1" style="stroke: var(--grain)" stroke-width="0.35" fill="none"/>
+                    <path d="M0 3.9 Q12 4.8 22 3.6 T40 4.2" style="stroke: var(--grain)" stroke-width="0.25" fill="none"/>
+                    <path d="M0 5.4 Q8 5.1 18 5.6 T40 5.3" style="stroke: var(--grain)" stroke-width="0.15" fill="none"/>
+                  </pattern>
+                  <radialGradient id="g-knob" cx="0.4" cy="0.35" r="0.7">
+                    <stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#c7cad0"/><stop offset="1" stop-color="#7d828a"/>
+                  </radialGradient>
+                </defs>
+                <!-- plinth -->
+                <rect x="0.6" y="1.4" width="98.8" height="68" rx="3.2" fill="#000" opacity="0.28" filter="blur(0.6)"/>
+                <rect x="0" y="0" width="100" height="68.6" rx="3" class="plinth"/>
+                <rect x="0" y="0" width="100" height="68.6" rx="3" fill="url(#p-grain)"/>
+                <rect x="1.6" y="1.6" width="96.8" height="65.4" rx="2.2" fill="url(#g-plate)" class="plate"/>
+                <rect x="1.6" y="1.6" width="96.8" height="65.4" rx="2.2" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="0.25"/>
+                <!-- maker's plate -->
+                <text x="4.2" y="66.2" class="maker">TURNTABLE · TT-33</text>
+                <!-- platter -->
+                <circle cx="38" cy="36" r="30.6" fill="#000" opacity="0.35" filter="blur(0.7)"/>
+                <circle cx="38" cy="35.4" r="30.2" fill="url(#g-alu)"/>
+                <g id="strobe" class="strobe">
+                  <circle cx="38" cy="35.4" r="29.4" fill="none" stroke="#6b7078" stroke-width="1.1" stroke-dasharray="0.55 0.55"/>
+                </g>
+                <circle cx="38" cy="35.4" r="28.6" fill="url(#g-mat)"/>
+                <g fill="none" stroke="#fff" stroke-opacity="0.05" stroke-width="0.25">
+                  <circle cx="38" cy="35.4" r="26"/><circle cx="38" cy="35.4" r="22"/><circle cx="38" cy="35.4" r="18"/><circle cx="38" cy="35.4" r="14"/>
+                </g>
+                <circle cx="38" cy="35.4" r="0.9" fill="url(#g-knob)"/>
+                <!-- tonearm base -->
+                <circle cx="82" cy="13" r="7" fill="#000" opacity="0.3" filter="blur(0.5)"/>
+                <circle cx="82" cy="13" r="6.4" fill="url(#g-alu)"/>
+                <circle cx="82" cy="13" r="4.8" fill="#2a2b2f"/>
+                <!-- arm rest -->
+                <rect x="79.8" y="45.6" width="4.4" height="5.4" rx="1.2" fill="#000" opacity="0.3" transform="translate(0.5 0.7)"/>
+                <rect x="79.8" y="45.6" width="4.4" height="5.4" rx="1.2" fill="#2a2b2f"/>
+                <path d="M80.4 46.8h3.2" stroke="#7c8088" stroke-width="0.6"/>
+                <!-- labels for the controls -->
+                <text x="91.6" y="25.2" class="ctl-label">CUE</text>
+                <text x="91.6" y="38.4" class="ctl-label">SPEED</text>
+                <text x="91.6" y="66.2" class="ctl-label">START</text>
+                <!-- power light -->
+                <circle cx="91.6" cy="53" r="0.9" class="led" id="led"/>
+              </svg>
+
+              <div class="record" id="record" hidden>
+                <div class="grooves"></div>
+                <div class="label" id="record-label">
+                  <span class="label-artist" id="label-artist"></span>
+                  <span class="label-hole"></span>
+                  <span class="label-title" id="label-title"></span>
+                  <span class="label-side" id="label-side">SIDE A · 33⅓</span>
+                </div>
+              </div>
+              <div class="sheen" id="sheen" hidden></div>
+
+              <svg class="deck-arm" viewBox="0 0 100 70" aria-hidden="true">
+                <defs>
+                  <linearGradient id="g-tube" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#7f858d"/><stop offset="0.4" stop-color="#f5f6f8"/><stop offset="1" stop-color="#9aa0a8"/>
+                  </linearGradient>
+                </defs>
+                <g id="arm-shadow" class="arm-shadow">
+                  <path d="M82 4.6 V51 Q82 56.6 80.6 59.6" stroke="#000" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+                  <rect x="78" y="58.4" width="4.4" height="7.2" rx="0.8" transform="rotate(22 80.2 62)" fill="#000"/>
+                  <circle cx="82" cy="4.2" r="3.1" fill="#000"/>
+                </g>
+                <g id="arm" class="arm">
+                  <circle cx="82" cy="13" r="2.6" fill="url(#g-tube)" stroke="#5c6168" stroke-width="0.3"/>
+                  <rect x="79.2" y="1" width="5.6" height="6.4" rx="1.6" fill="url(#g-tube)" stroke="#5c6168" stroke-width="0.3"/>
+                  <path d="M79.2 3.2h5.6M79.2 5.2h5.6" stroke="#5c6168" stroke-width="0.25"/>
+                  <path d="M82 7 V51 Q82 56.6 80.6 59.6" stroke="url(#g-tube)" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+                  <g transform="rotate(22 80.2 62)">
+                    <rect x="78" y="58.4" width="4.4" height="7.2" rx="0.8" class="headshell"/>
+                    <rect x="78.6" y="59.6" width="3.2" height="2.6" rx="0.4" fill="#222"/>
+                    <path d="M82.4 60.2 h2.4" stroke="#c9ccd2" stroke-width="0.7" stroke-linecap="round"/>
+                  </g>
+                </g>
+              </svg>
+
+              <!-- Real controls, laid over the drawing -->
+              <button type="button" class="deck-ctl cue" id="cue" aria-label="Cue: lift or lower the needle" title="Lift / lower the needle (Space)"><span></span></button>
+              <div class="deck-ctl speed" role="group" aria-label="Speed">
+                <button type="button" id="speed-33" aria-pressed="true" title="33⅓ rpm">33</button>
+                <button type="button" id="speed-45" aria-pressed="false" title="45 rpm">45</button>
+              </div>
+              <button type="button" class="deck-ctl start" id="start" aria-label="Start or stop" title="Start / stop"><span></span></button>
+            </div>
+          </div>
+
+          <div class="speaker" data-side="right" aria-hidden="true">
+            <div class="cab">
+              <div class="badge">Turntable</div>
+              <div class="driver tweeter"><div class="cone"></div></div>
+              <div class="driver woofer"><div class="cone"></div></div>
+              <div class="port"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Now playing -->
+        <section class="now" id="now" aria-labelledby="now-title">
+          <div class="now-empty" id="now-empty">
+            <p class="now-hint"><strong>Pick a record.</strong> <span id="now-hint-text">Search for an album, then click it to put it on.</span></p>
+          </div>
+          <div class="now-full" id="now-full" hidden>
+            <div class="now-head">
+              <button type="button" class="now-sleeve" id="now-sleeve" aria-label="Album info">
+                <img id="now-cover" alt="" width="300" height="300">
+              </button>
+              <div class="now-meta">
+                <p class="now-kicker" id="now-kicker">Now playing</p>
+                <h2 id="now-title"></h2>
+                <p class="now-artist" id="now-artist"></p>
+                <p class="now-track" id="now-track"></p>
+              </div>
+            </div>
+            <div class="progress" id="progress">
+              <span id="time-pos">0:00</span>
+              <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Position in track">
+              <span id="time-dur">0:00</span>
+            </div>
+            <div class="transport">
+              <button type="button" class="t-btn" id="prev" aria-label="Previous track" title="Previous track (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M19 5 9 12l10 7z" fill="currentColor"/></svg></button>
+              <button type="button" class="t-btn big" id="play" aria-label="Play" title="Play / pause (Space)">
+                <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+                <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></svg>
+              </button>
+              <button type="button" class="t-btn" id="next" aria-label="Next track" title="Next track (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="M5 5l10 7-10 7z" fill="currentColor"/></svg></button>
+              <label class="volume" title="Volume">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+                <input type="range" id="volume" min="0" max="100" value="70" aria-label="Volume">
+              </label>
+              <button type="button" class="t-btn" id="eject" aria-label="Put the record away" title="Put the record away (E)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 5 13h14z" fill="currentColor"/><path d="M5 18h14"/></svg></button>
+            </div>
+            <details class="tracklist" id="tracklist-wrap" open>
+              <summary><span id="tracklist-sum">Tracks</span></summary>
+              <ol id="tracklist"></ol>
+            </details>
+            <p class="attribution">
+              <a id="open-spotify" href="https://open.spotify.com/" target="_blank" rel="noopener">
+                <svg class="spotify-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760" stroke="none"/><path d="M6.5 9.2c3.8-1.1 7.8-.8 11.2 1M7.2 12.4c3.1-.9 6.3-.6 9 .9M7.8 15.4c2.4-.6 4.8-.4 6.9.7" stroke="#121212" stroke-width="1.7"/></svg>
+                <span id="open-spotify-text">Open in Spotify</span>
+              </a>
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- The record crate: search and results -->
+      <aside class="crate" aria-labelledby="crate-title">
+        <h1 id="crate-title" class="crate-title">Find a record</h1>
+        <form class="search" id="search-form" role="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></svg>
+          <input type="search" id="q" name="q" placeholder="Search albums or artists" autocomplete="off" enterkeyhint="search" aria-label="Search Spotify for an album">
+          <button type="submit" class="search-go">Search</button>
+        </form>
+
+        <div class="connect" id="connect" hidden>
+          <svg class="spotify-mark big" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760" stroke="none"/><path d="M6.5 9.2c3.8-1.1 7.8-.8 11.2 1M7.2 12.4c3.1-.9 6.3-.6 9 .9M7.8 15.4c2.4-.6 4.8-.4 6.9.7" stroke="#121212" stroke-width="1.7"/></svg>
+          <div>
+            <p class="connect-title" id="connect-title">Connect Spotify to search every album</p>
+            <p class="help" id="connect-help">Playing needs Spotify Premium. Until then, try the demo records below.</p>
+          </div>
+          <button type="button" class="primary-btn" id="connect-btn">Connect Spotify</button>
+        </div>
+
+        <p class="crate-status" id="crate-status" role="status"></p>
+        <h2 class="crate-sub" id="crate-sub"></h2>
+        <ul class="results" id="results"></ul>
+        <button type="button" class="soft-btn more" id="more" hidden>More albums</button>
+      </aside>
+    </div>
+    <footer class="copyright">© 2026 Marc Cohen</footer>
+  </main>
+
+  <!-- The flying sleeve and record during the "put a record on" animation -->
+  <div class="fly-layer" id="fly-layer" aria-hidden="true"></div>
+
+  <!-- Lyrics -->
+  <aside class="lyrics" id="lyrics" aria-labelledby="lyrics-title" hidden>
+    <header class="lyrics-head">
+      <div>
+        <h2 id="lyrics-title">Lyrics</h2>
+        <p class="help" id="lyrics-sub"></p>
+      </div>
+      <button type="button" class="icon-btn small" id="lyrics-close" aria-label="Close lyrics">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="lyrics-body" id="lyrics-body"></div>
+    <p class="lyrics-credit">Lyrics from <a href="https://lrclib.net/" target="_blank" rel="noopener">LRCLIB</a></p>
+  </aside>
+
+  <p class="toast" id="toast" role="status"></p>
+
+  <!-- Album info -->
+  <dialog id="album-info" aria-labelledby="ai-title" closedby="any">
+    <div class="ai-top">
+      <img id="ai-cover" alt="" width="640" height="640">
+    </div>
+    <div class="dialog-body ai-body">
+      <h2 id="ai-title"></h2>
+      <p class="ai-artist" id="ai-artist"></p>
+      <dl class="ai-facts" id="ai-facts"></dl>
+      <p class="help" id="ai-copy"></p>
+    </div>
+    <form method="dialog" class="dialog-foot">
+      <a class="soft-btn link-btn" id="ai-open" href="https://open.spotify.com/" target="_blank" rel="noopener">Open in Spotify</a>
+      <button class="primary-btn" autofocus>Close</button>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settings" aria-labelledby="settings-title" closedby="any">
+    <header class="dialog-head">
+      <h2 id="settings-title">Settings</h2>
+    </header>
+    <div class="dialog-body">
+      <fieldset class="field">
+        <legend>Spotify</legend>
+        <p class="account" id="account"></p>
+        <div class="row">
+          <label for="client-id">Client ID</label>
+          <input type="text" id="client-id" spellcheck="false" autocomplete="off" placeholder="32 letters and numbers" class="mono">
+        </div>
+        <details class="howto">
+          <summary>How to get a Client ID</summary>
+          <ol>
+            <li>Sign in at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> with a Spotify Premium account and choose <b>Create app</b>.</li>
+            <li>Add this Redirect URI: <code id="redirect-uri"></code> <button type="button" class="soft-btn tiny" id="copy-redirect">Copy</button></li>
+            <li>Tick <b>Web API</b> and <b>Web Playback SDK</b>, save, and paste the app’s Client ID above.</li>
+            <li>In Development Mode, add anyone else who’ll use it (up to five people) under <b>User Management</b>.</li>
+          </ol>
+          <p class="help" id="localhost-note" hidden>Spotify doesn’t accept “localhost” addresses. Open this page at <a id="loopback-link" href="#">127.0.0.1</a> instead.</p>
+        </details>
+        <div class="btn-row">
+          <button type="button" class="soft-btn" id="settings-connect">Connect Spotify</button>
+          <button type="button" class="soft-btn danger" id="disconnect" hidden>Disconnect</button>
+        </div>
+        <div class="row">
+          <label for="device">Play through</label>
+          <select id="device">
+            <option value="browser">This browser</option>
+          </select>
+        </div>
+        <p class="help">“This browser” streams right here. Or pick a Spotify Connect device, such as your phone or a smart speaker, and Turntable becomes its remote.</p>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Turntable</legend>
+        <div class="segmented four" id="finish">
+          <label><input type="radio" name="finish" value="walnut"><span>Walnut</span></label>
+          <label><input type="radio" name="finish" value="teak"><span>Teak</span></label>
+          <label><input type="radio" name="finish" value="mod"><span>Mod white</span></label>
+          <label><input type="radio" name="finish" value="midnight"><span>Midnight</span></label>
+        </div>
+        <div class="row">
+          <label for="vinyl">Vinyl</label>
+          <select id="vinyl">
+            <option value="black">Classic black</option>
+            <option value="match">Colored, to match the cover</option>
+            <option value="splatter">Splatter</option>
+            <option value="clear">Clear</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="speed">Speed</label>
+          <select id="speed">
+            <option value="auto">Automatic (45 for singles and EPs)</option>
+            <option value="33">Always 33⅓</option>
+            <option value="45">Always 45</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="anim">Record-changing animation</label>
+          <select id="anim">
+            <option value="1.6">Leisurely</option>
+            <option value="1">Normal</option>
+            <option value="0.55">Quick</option>
+            <option value="0">Skip it</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="ending">At the end of the album</label>
+          <select id="ending">
+            <option value="return">Lift the arm and stop</option>
+            <option value="repeat">Play it again</option>
+            <option value="runout">Stay in the run-out groove</option>
+          </select>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Sound and lyrics</legend>
+        <div class="row">
+          <label for="crackle">Vinyl crackle</label>
+          <select id="crackle">
+            <option value="0">Off</option>
+            <option value="0.5">Gentle</option>
+            <option value="1">Dusty</option>
+          </select>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="pulse">
+          <span>Speakers move with the music</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="auto-lyrics">
+          <span>Show lyrics when a record starts</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="wake">
+          <span>Keep the screen on while playing</span>
+        </label>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Search</legend>
+        <label class="check">
+          <input type="checkbox" id="singles">
+          <span>Include singles and EPs</span>
+        </label>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Appearance</legend>
+        <div class="segmented" id="scheme">
+          <label><input type="radio" name="scheme" value="light dark"><span id="scheme-system">System</span></label>
+          <label><input type="radio" name="scheme" value="light"><span>Light</span></label>
+          <label><input type="radio" name="scheme" value="dark"><span>Dark</span></label>
+        </div>
+      </fieldset>
+
+      <button type="button" class="soft-btn" id="install" hidden>Install app</button>
+    </div>
+    <form method="dialog" class="dialog-foot">
+      <button class="primary-btn">Done</button>
+    </form>
+  </dialog>
+
+  <!-- About -->
+  <dialog id="about" aria-labelledby="about-title" closedby="any">
+    <header class="dialog-head">
+      <h2 id="about-title">About Turntable</h2>
+    </header>
+    <div class="dialog-body about">
+      <section>
+        <h3>What it is</h3>
+        <p>Turntable plays any album on Spotify the old way. Find a record, and it slides out of its sleeve, drops onto the platter, the tone arm swings over and the needle comes down. The arm creeps toward the middle as the album plays, just like the real thing, while the music streams from Spotify.</p>
+      </section>
+      <section>
+        <h3>What you can do</h3>
+        <ul>
+          <li>Search for any album or artist, then click a sleeve to put the record on.</li>
+          <li>Lift and lower the needle with the cue lever (or Space), and skip tracks with the arrows or the track list. The arm moves to the right groove.</li>
+          <li>Show the lyrics (L), which follow along line by line when they’re synced. Click a line to jump there.</li>
+          <li>Click the sleeve under the turntable for the album’s details.</li>
+          <li>In Settings, choose a walnut, teak, white or black turntable, colored or splatter vinyl, 33⅓ or 45, a little vinyl crackle, and whether to play through this browser or another Spotify device.</li>
+          <li>Put the record away with the eject button (E), or just pick another one.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>What you need</h3>
+        <p>Spotify Premium, and a free Spotify developer Client ID (Settings shows how, in about two minutes). Without them you can still play the demo records, which have the whole show but no music.</p>
+      </section>
+      <section>
+        <h3>Privacy</h3>
+        <p>Turntable runs entirely in your browser. It talks only to Spotify, and to LRCLIB for lyrics. Your Spotify sign-in and settings stay in this browser.</p>
+      </section>
+      <section>
+        <h3>Credits</h3>
+        <p>Music, cover art and album details from <a href="https://open.spotify.com/" target="_blank" rel="noopener">Spotify</a>. Lyrics from <a href="https://lrclib.net/" target="_blank" rel="noopener">LRCLIB</a>, a free, community-made lyrics library. The turntable and speakers are drawn in your browser, and the crackle is synthesized, so there are no images or sounds to download.</p>
+      </section>
+    </div>
+    <form method="dialog" class="dialog-foot">
+      <button class="primary-btn" autofocus>Close</button>
+    </form>
+  </dialog>
+
+  <noscript><p class="load-error">Turntable needs JavaScript to run.</p></noscript>
+</body>
+</html>
