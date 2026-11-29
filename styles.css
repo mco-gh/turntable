@@ -268,7 +268,9 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
   box-shadow: 0 2px 4px rgb(0 0 0 / 0.45), inset 0 0 0 0.5cqw rgb(0 0 0 / 0.6);
   will-change: rotate;
 }
-.record.ghost { opacity: 0; }
+.record.ghost { opacity: 0; pointer-events: none; }
+body:is([data-mode="playing"], [data-mode="paused"], [data-mode="ended"]) .record { cursor: pointer; }
+.record:focus-visible { outline: 0.6cqw solid #f2b134; outline-offset: 0.8cqw; }
 .record .grooves {
   position: absolute; inset: 0; border-radius: 50%;
   background:

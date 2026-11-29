@@ -15,6 +15,7 @@ A fully static, installable progressive web app: no server code, no build step.
 - The record-changing animation; a tone arm that tracks how far through the album
   you are, with real gaps in the grooves where each track starts
 - Synced lyrics from [LRCLIB](https://lrclib.net) (click a line to jump there)
+- Click the record to stop it or start it again
 - Album info, track list, seek, volume, keyboard shortcuts (Space, ←/→, L, E, /)
 - Singles and short EPs come on an old-school 7-inch 45, spider adapter and all
 - Settings: walnut / teak / mod white / midnight finish; black, colored, splatter or

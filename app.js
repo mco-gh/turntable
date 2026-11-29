@@ -84,6 +84,7 @@ function setMode(mode) {
   const playing = mode === 'playing';
   $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
   $('play').classList.toggle('is-playing', playing);
+  $('record').setAttribute('aria-label', playing ? 'Stop the record' : 'Play the record');
   deck.setPulse(playing);
   if (playing && deck.needleDown) sound.startCrackle(); else if (!playing) sound.stopCrackle();
   updateWakeLock();
@@ -1054,6 +1055,18 @@ $('start').addEventListener('click', () => {
     const on = deck.targetRpm === 0;
     deck.spin(on);
   }
+});
+// Click the record itself: a playing record stops, a stopped one starts again.
+function toggleRecord() {
+  sound.unlockAudio();
+  if (now.mode === 'playing') pause();
+  else if (now.album && (now.mode === 'paused' || now.mode === 'ended')) resume();
+}
+$('record').addEventListener('click', toggleRecord);
+$('record').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  toggleRecord();
 });
 $('speed-33').addEventListener('click', () => setSpeed(33.33));
 $('speed-45').addEventListener('click', () => setSpeed(45));
