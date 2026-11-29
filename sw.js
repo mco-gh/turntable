@@ -1,7 +1,7 @@
-// Offline support: precache the app shell, serve from cache, refresh in the background.
+// Offline support: precache the app shell, fetch fresh when online, fall back to the cache offline.
 // Spotify, its player and the lyrics library are other origins and never cached here.
 // Bump VERSION whenever any file below changes.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `turntable-${VERSION}`;
 const ASSETS = [
   './',
@@ -41,22 +41,19 @@ self.addEventListener('fetch', (event) => {
   // Coming back from Spotify's sign-in (?code=...) must always reach the page fresh.
   if (url.searchParams.has('code') || url.searchParams.has('error')) return;
 
+  // Network first, so a new version shows up on the very next load; the cache is the
+  // fallback for when you're offline.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const cached = await cache.match(request, { ignoreSearch: true });
-    const refresh = fetch(request, { cache: 'no-cache' })
-      .then((response) => {
-        if (response.ok) cache.put(request, response.clone());
-        return response;
-      })
-      .catch(() => null);
-    if (cached) {
-      event.waitUntil(refresh);
-      return cached;
+    try {
+      const fresh = await fetch(request, { cache: 'no-cache' });
+      if (fresh.ok) event.waitUntil(cache.put(request, fresh.clone()));
+      return fresh;
+    } catch {
+      const cached = await cache.match(request, { ignoreSearch: true });
+      if (cached) return cached;
+      if (request.mode === 'navigate') return (await cache.match('./index.html')) ?? Response.error();
+      return Response.error();
     }
-    const fresh = await refresh;
-    if (fresh) return fresh;
-    if (request.mode === 'navigate') return (await cache.match('./index.html')) ?? Response.error();
-    return Response.error();
   })());
 });
