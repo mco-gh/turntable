@@ -9,7 +9,8 @@ A fully static, installable progressive web app: no server code, no build step.
 
 ## Features
 
-- Album search (Spotify Web API) and your saved albums
+- Album search (Spotify Web API) and your saved albums, with All / Albums / Singles / EPs
+  filters under the search bar (Spotify calls EPs singles; 4 or more tracks counts as an EP)
 - Playback in the browser (Spotify Web Playback SDK), or remote control of any
   Spotify Connect device
 - The record-changing animation; a tone arm that tracks how far through the album
@@ -25,7 +26,7 @@ A fully static, installable progressive web app: no server code, no build step.
 - Settings: walnut / teak / mod white / midnight finish; black, colored, splatter or
   clear vinyl; 33⅓ / 45 / automatic; animation speed; what to do at the end of the
   album; synthesized vinyl crackle; speaker motion; auto-lyrics; real record labels; screen wake lock;
-  singles and EPs in search; light / dark / system
+  light / dark / system
 - Demo records (invented albums with drawn covers) so the whole show works with no
   Spotify account
 

@@ -236,6 +236,12 @@
           <input type="search" id="q" name="q" placeholder="Search albums or artists" autocomplete="off" enterkeyhint="search" aria-label="Search Spotify for an album">
           <button type="submit" class="search-go">Search</button>
         </form>
+        <div class="kinds" role="radiogroup" aria-label="Show">
+          <label><input type="radio" name="kind" value="all"><span>All</span></label>
+          <label><input type="radio" name="kind" value="album"><span>Albums</span></label>
+          <label><input type="radio" name="kind" value="single"><span>Singles</span></label>
+          <label><input type="radio" name="kind" value="ep"><span>EPs</span></label>
+        </div>
 
         <div class="connect" id="connect" hidden>
           <svg class="spotify-mark big" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760" stroke="none"/><path d="M6.5 9.2c3.8-1.1 7.8-.8 11.2 1M7.2 12.4c3.1-.9 6.3-.6 9 .9M7.8 15.4c2.4-.6 4.8-.4 6.9.7" stroke="#121212" stroke-width="1.7"/></svg>
@@ -396,14 +402,6 @@
         <label class="check">
           <input type="checkbox" id="wake">
           <span>Keep the screen on while playing</span>
-        </label>
-      </fieldset>
-
-      <fieldset class="field">
-        <legend>Search</legend>
-        <label class="check">
-          <input type="checkbox" id="singles">
-          <span>Include singles and EPs</span>
         </label>
       </fieldset>
 

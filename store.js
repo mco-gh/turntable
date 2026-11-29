@@ -13,6 +13,7 @@ export const FINISHES = Object.freeze(['walnut', 'teak', 'mod', 'midnight']);
 export const VINYLS = Object.freeze(['black', 'match', 'splatter', 'clear']);
 export const ENDINGS = Object.freeze(['return', 'runout']);
 export const REPEATS = Object.freeze(['off', 'album', 'track']);
+export const KINDS = Object.freeze(['all', 'album', 'single', 'ep']);
 
 export const DEFAULT_SETTINGS = Object.freeze({
   clientId: '',
@@ -28,7 +29,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   autoLyrics: false,
   realLabels: true,
   wake: true,
-  singles: false,
+  kind: 'all',           // what search shows: 'all' | 'album' | 'single' | 'ep'
   volume: 70,
 });
 
@@ -75,7 +76,7 @@ export function sanitizeSettings(s = {}) {
     autoLyrics: bool(s.autoLyrics, d.autoLyrics),
     realLabels: bool(s.realLabels, d.realLabels),
     wake: bool(s.wake, d.wake),
-    singles: bool(s.singles, d.singles),
+    kind: oneOf(s.kind, KINDS, d.kind),
     volume: Math.round(num(s.volume, 0, 100, d.volume)),
   };
 }

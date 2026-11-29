@@ -736,6 +736,12 @@ function cardFor(album) {
   return li;
 }
 
+/** Album, single or EP. Spotify calls EPs singles; like Spotify's own rule, 4+ tracks is an EP. */
+const kindOf = (a) => (a.type === 'single' ? ((a.tracks?.length ?? a.totalTracks ?? 1) > 3 ? 'ep' : 'single') : 'album');
+const wanted = (a) => settings.kind === 'all' || kindOf(a) === settings.kind;
+const KIND_TEXT = { all: 'Records', album: 'Albums', single: 'Singles', ep: 'EPs' };
+const kindLower = (k) => (k === 'ep' ? 'EPs' : KIND_TEXT[k].toLowerCase());
+
 function renderResults(append = false) {
   const list = $('results');
   const items = append ? search.items.slice(list.children.length) : search.items;
@@ -751,7 +757,7 @@ async function runSearch(q, { more = false } = {}) {
   if (!q) { showHomeCrate(); return; }
   if (!connected) {
     const found = demoAlbums().filter((a) => `${a.name} ${a.artists.join(' ')}`.toLowerCase().includes(q.toLowerCase()));
-    search.items = found.length ? found : demoAlbums();
+    search.items = (found.length ? found : demoAlbums()).filter(wanted);
     search.next = false;
     $('crate-sub').textContent = found.length ? 'Demo records' : 'Connect Spotify to search every album. Meanwhile, the demo records:';
     setStatus('');
@@ -766,20 +772,20 @@ async function runSearch(q, { more = false } = {}) {
   try {
     let page;
     let added = 0;
-    // Skip singles if asked, fetching another page when a whole page was singles.
+    // Keep only the kind asked for, fetching more pages when a page had too few.
     do {
       page = await spotify.searchAlbums(search.q, search.offset);
       search.offset += 10;
-      const keep = page.items.filter((a) => settings.singles || a.type !== 'single');
+      const keep = page.items.filter(wanted);
       const seen = new Set(search.items.map((a) => a.id));
       const fresh = keep.filter((a) => !seen.has(a.id));
       search.items.push(...fresh);
       added += fresh.length;
-    } while (page.next && added < 4 && search.offset < 60);
+    } while (page.next && added < 4 && search.offset < (settings.kind === 'all' || settings.kind === 'album' ? 60 : 100));
     search.next = page.next;
     search.kind = 'search';
-    $('crate-sub').textContent = search.items.length ? `Albums for “${search.q}”` : '';
-    setStatus(search.items.length ? '' : `No albums found for “${search.q}”.`);
+    $('crate-sub').textContent = search.items.length ? `${KIND_TEXT[settings.kind]} for “${search.q}”` : '';
+    setStatus(search.items.length ? '' : `No ${kindLower(settings.kind)} found for “${search.q}”.`);
     renderResults(more);
   } catch (err) {
     setStatus(`Search failed: ${err.message}`);
@@ -793,10 +799,11 @@ async function showHomeCrate() {
   $('more').hidden = true;
   setStatus('');
   if (!connected) {
-    search.items = demoAlbums();
+    search.items = demoAlbums().filter(wanted);
     search.next = false;
     search.kind = 'demo';
     $('crate-sub').textContent = 'Demo records';
+    setStatus(search.items.length ? '' : `No demo ${kindLower(settings.kind)}.`);
     renderResults();
     return;
   }
@@ -804,11 +811,11 @@ async function showHomeCrate() {
   setStatus('Loading your albums…');
   try {
     const page = await spotify.savedAlbums(0);
-    search.items = page.items;
+    search.items = page.items.filter(wanted);
     search.next = false;
     search.kind = 'saved';
-    setStatus(page.items.length ? '' : 'Search for any album above.');
-    if (!page.items.length) $('crate-sub').textContent = '';
+    setStatus(search.items.length ? '' : page.items.length ? `None of your saved albums are ${kindLower(settings.kind)}. Search for some above.` : 'Search for any album above.');
+    if (!search.items.length) $('crate-sub').textContent = '';
     renderResults();
   } catch (err) {
     setStatus('Search for any album above.');
@@ -922,7 +929,6 @@ function fillSettingsForm() {
   $('auto-lyrics').checked = settings.autoLyrics;
   $('real-labels').checked = settings.realLabels;
   $('wake').checked = settings.wake;
-  $('singles').checked = settings.singles;
   syncSchemeControl();
   updateSchemeLabel();
 }
@@ -996,10 +1002,20 @@ $('real-labels').addEventListener('change', (e) => {
   applyRecordLook(now.album);
 });
 $('wake').addEventListener('change', (e) => { update({ wake: e.target.checked }); updateWakeLock(); });
-$('singles').addEventListener('change', (e) => {
-  update({ singles: e.target.checked });
-  if (search.kind === 'search' && search.q) runSearch(search.q);
-});
+// All / Albums / Singles / EPs, under the search bar
+function showKind() {
+  for (const r of document.querySelectorAll('input[name="kind"]')) r.checked = r.value === settings.kind;
+}
+for (const r of document.querySelectorAll('input[name="kind"]')) {
+  r.addEventListener('change', () => {
+    if (!r.checked) return;
+    update({ kind: r.value });
+    if (search.kind === 'search' && search.q) runSearch(search.q);
+    else if (!connected && $('q').value.trim()) runSearch($('q').value);
+    else showHomeCrate();
+  });
+}
+showKind();
 $('device').addEventListener('change', async (e) => {
   const wasPlaying = now.mode === 'playing' && now.album?.source === 'spotify';
   const { index, positionMs } = now;
