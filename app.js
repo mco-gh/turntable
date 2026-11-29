@@ -5,6 +5,7 @@ import { DemoEngine, demoAlbums, demoAlbum } from './demo.js';
 import { Deck } from './deck.js';
 import { findLyrics, parseLrc } from './lyrics.js';
 import * as sound from './sound.js';
+import { findLabel, companyFor, photoStyle } from './labels.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,6 +29,7 @@ const deck = new Deck({
   deck: $('deck'), record: $('record'), sheen: $('sheen'), led: $('led'),
   arm: $('arm'), armShadow: $('arm-shadow'), strobe: $('strobe'),
   labelArtist: $('label-artist'), labelTitle: $('label-title'), labelSide: $('label-side'),
+  labelCompany: $('label-company'), labelPhoto: $('label-photo'),
   cones: [...document.querySelectorAll('.cone')].map((c) => {
     c.dataset.size = c.parentElement.classList.contains('woofer') ? 'woofer' : 'tweeter';
     return c;
@@ -117,6 +119,8 @@ async function putOnNow(summary, fromEl, my) {
     ? Promise.resolve(demoAlbum(summary.id))
     : spotify.albumWithTracks(summary.id);
   full.catch(() => {});
+  // The full album has the record company, which helps pick the right pressing.
+  const labelJob = full.then((a) => startLabelLookup(a), () => null);
   if (summary.source !== 'demo') eng.connect().catch(() => {});
 
   setMode('busy');
@@ -136,6 +140,8 @@ async function putOnNow(summary, fromEl, my) {
 
   loadAlbum(album);
   const colors = await labelColors(album);
+  // Give the real label a moment to turn up before the record comes out of its sleeve.
+  await Promise.race([labelJob, wait(1500)]);
   if (my !== job) return;
   applyRecordLook(album, colors);
   showNowPlaying(album);
@@ -502,17 +508,33 @@ async function labelColors(album) {
   return { label, ink: inkFor(label) };
 }
 
+// The real label (a photo from the Cover Art Archive, and the record company), when found.
+let realLabel = { id: null, info: null };
+function startLabelLookup(summary) {
+  if (!settings.realLabels || summary.source === 'demo') return Promise.resolve(null);
+  return findLabel(summary, { seven: isSeven(summary) }).then((info) => {
+    realLabel = { id: summary.id, info };
+    // Arrived after the record came out? Put it on now.
+    if (info && now.album?.id === summary.id) applyRecordLook(now.album);
+    return info;
+  });
+}
+
 let lastColors = null;
 function applyRecordLook(album, colors = lastColors) {
   if (colors) lastColors = colors;
   const c = colors ?? { label: '#e8572a', ink: '#fffaf2' };
+  const real = realLabel.id === album.id ? realLabel.info : null;
   deck.setLabel({
     artist: album.artists.join(', '),
     title: album.name,
     side: `${deck.speed < 40 ? '33⅓' : '45'} RPM · STEREO`,
+    company: real?.company || companyFor(album),
     color: c.label,
     ink: c.ink,
   });
+  const photo = settings.realLabels ? real?.photo : null;
+  deck.setLabelPhoto(photo ?? null, photo ? photoStyle(photo) : null);
   deck.setSize(isSeven(album) ? 7 : 12);
   deck.setVinyl(settings.vinyl, c.label);
   deck.setTrackGaps(now.album === album ? now.offsets.map((o) => o / now.total) : []);
@@ -889,6 +911,7 @@ function fillSettingsForm() {
   if ($('crackle').selectedIndex < 0) $('crackle').value = '0.5';
   $('pulse').checked = settings.pulse;
   $('auto-lyrics').checked = settings.autoLyrics;
+  $('real-labels').checked = settings.realLabels;
   $('wake').checked = settings.wake;
   $('singles').checked = settings.singles;
   syncSchemeControl();
@@ -957,6 +980,12 @@ $('ending').addEventListener('change', (e) => update({ ending: e.target.value })
 $('crackle').addEventListener('change', (e) => { sound.unlockAudio(); update({ crackle: Number(e.target.value) }); if (settings.crackle) sound.tick(0.6); });
 $('pulse').addEventListener('change', (e) => update({ pulse: e.target.checked }));
 $('auto-lyrics').addEventListener('change', (e) => update({ autoLyrics: e.target.checked }));
+$('real-labels').addEventListener('change', (e) => {
+  update({ realLabels: e.target.checked });
+  if (!now.album) return;
+  if (settings.realLabels && realLabel.id !== now.album.id) startLabelLookup(now.album);
+  applyRecordLook(now.album);
+});
 $('wake').addEventListener('change', (e) => { update({ wake: e.target.checked }); updateWakeLock(); });
 $('singles').addEventListener('change', (e) => {
   update({ singles: e.target.checked });

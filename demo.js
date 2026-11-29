@@ -95,6 +95,7 @@ const ALBUMS = [
 ].map((a) => ({
   ...a,
   source: 'demo',
+  label: 'Imaginary Records',
   uri: `demo:${a.id}`,
   thumb: a.cover,
   totalTracks: a.tracks.length,

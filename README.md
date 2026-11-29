@@ -18,9 +18,13 @@ A fully static, installable progressive web app: no server code, no build step.
 - Click the record to stop it or start it again
 - Album info, track list, seek, volume, keyboard shortcuts (Space, ←/→, L, E, /)
 - Singles and short EPs come on an old-school 7-inch 45, spider adapter and all
+- Real record labels: a photo of the actual label from the
+  [Cover Art Archive](https://coverartarchive.org) (found through
+  [MusicBrainz](https://musicbrainz.org)) when there is one, and otherwise a drawn
+  label with the real record company on it
 - Settings: walnut / teak / mod white / midnight finish; black, colored, splatter or
   clear vinyl; 33⅓ / 45 / automatic; animation speed; what to do at the end of the
-  album; synthesized vinyl crackle; speaker motion; auto-lyrics; screen wake lock;
+  album; synthesized vinyl crackle; speaker motion; auto-lyrics; real record labels; screen wake lock;
   singles and EPs in search; light / dark / system
 - Demo records (invented albums with drawn covers) so the whole show works with no
   Spotify account
@@ -67,6 +71,7 @@ Then open http://127.0.0.1:4174/turntable/. The service worker isn't registered 
 | `spotify.js` | PKCE sign-in, the Web API, and the browser (SDK) and Connect playback engines |
 | `demo.js` | demo albums with SVG covers, and a silent clock-driven engine |
 | `lyrics.js` | LRCLIB lookup and LRC parsing |
+| `labels.js` | real record labels: MusicBrainz search, Cover Art Archive photos, finding the label in the photo |
 | `sound.js` | Web Audio crackle, needle drop and tick |
 | `store.js` | settings and localStorage |
 | `sw.js`, `manifest.webmanifest`, `icons/` | offline support and installing |

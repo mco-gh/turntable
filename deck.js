@@ -73,12 +73,29 @@ export class Deck {
     r.style.setProperty('--vinyl-tint', color || '#c2185b');
   }
 
-  setLabel({ artist, title, side, color, ink }) {
+  setLabel({ artist, title, side, company = '', color, ink }) {
+    this.el.labelCompany.textContent = company;
     this.el.labelArtist.textContent = artist;
     this.el.labelTitle.textContent = title;
     this.el.labelSide.textContent = side;
     this.el.record.style.setProperty('--label', color);
     this.el.record.style.setProperty('--label-ink', ink);
+  }
+
+  /** A photo of the real label, or null for the drawn one. `style` places it (see labels.js). */
+  setLabelPhoto(photo, style) {
+    const img = this.el.labelPhoto;
+    const label = img.parentElement;
+    if (!photo) {
+      img.hidden = true;
+      img.removeAttribute('src');
+      label.classList.remove('has-photo');
+      return;
+    }
+    img.src = photo.url;
+    Object.assign(img.style, style);
+    img.hidden = false;
+    label.classList.add('has-photo');
   }
 
   /** 12 for an LP, 7 for a 45. Set it before the record comes out of its sleeve. */

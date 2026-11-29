@@ -309,6 +309,18 @@ body:is([data-mode="playing"], [data-mode="paused"], [data-mode="ended"]) .recor
   box-shadow: 0 0 0 0.35cqw rgb(0 0 0 / 0.35);
   overflow: hidden;
 }
+.label-company { position: absolute; inset-block-start: 15%; inset-inline: 22%; font: 800 1.05cqw/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.record[data-size="7"] .label-company { font-size: 1.7cqw; inset-block-start: 13%; }
+/* A photo of the real label fills the circle; the spindle sits on top of it. */
+.label-photo { position: absolute; max-inline-size: none; pointer-events: none; user-select: none; }
+.label.has-photo { background: #222; }
+.label.has-photo > span:not(.label-hole) { visibility: hidden; }
+.record .label.has-photo .label-hole { position: absolute; inset: 0; margin: auto; z-index: 1; }
+.label.has-photo::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.18), transparent 55%);
+  box-shadow: inset 0 0 1.2cqw rgb(0 0 0 / 0.35);
+}
 .label-artist { align-self: end; font: 800 2.15cqw/1.05 var(--display); text-transform: uppercase; letter-spacing: 0.06em; max-inline-size: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .label-title { align-self: start; font: 600 1.9cqw/1.1 var(--font); font-style: italic; max-inline-size: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .label-side { font: 700 1.2cqw/1 var(--display); letter-spacing: 0.12em; opacity: 0.8; }

@@ -196,6 +196,7 @@ export async function albumWithTracks(id) {
   }
   return {
     ...albumSummary(a),
+    label: a.label ?? '',
     copyrights: (a.copyrights ?? []).map((c) => c.text),
     tracks: items.map((t, i) => ({
       index: i, id: t.id, uri: t.uri, name: t.name, ms: t.duration_ms,

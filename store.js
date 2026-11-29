@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   crackle: 0.5,          // 0 off, 0.5 gentle, 1 dusty
   pulse: true,
   autoLyrics: false,
+  realLabels: true,
   wake: true,
   singles: false,
   volume: 70,
@@ -69,6 +70,7 @@ export function sanitizeSettings(s = {}) {
     crackle: num(s.crackle, 0, 1, d.crackle),
     pulse: bool(s.pulse, d.pulse),
     autoLyrics: bool(s.autoLyrics, d.autoLyrics),
+    realLabels: bool(s.realLabels, d.realLabels),
     wake: bool(s.wake, d.wake),
     singles: bool(s.singles, d.singles),
     volume: Math.round(num(s.volume, 0, 100, d.volume)),

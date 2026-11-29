@@ -124,6 +124,8 @@
               <div class="record" id="record" role="button" tabindex="0" aria-label="Stop the record" hidden>
                 <div class="grooves"></div>
                 <div class="label" id="record-label">
+                  <img class="label-photo" id="label-photo" alt="" hidden>
+                  <span class="label-company" id="label-company"></span>
                   <span class="label-artist" id="label-artist"></span>
                   <span class="label-hole"></span>
                   <span class="label-title" id="label-title"></span>
@@ -384,6 +386,10 @@
           <span>Speakers move with the music</span>
         </label>
         <label class="check">
+          <input type="checkbox" id="real-labels">
+          <span>Real record labels (photos from MusicBrainz, when there are any)</span>
+        </label>
+        <label class="check">
           <input type="checkbox" id="auto-lyrics">
           <span>Show lyrics when a record starts</span>
         </label>
@@ -444,11 +450,11 @@
       </section>
       <section>
         <h3>Privacy</h3>
-        <p>Turntable runs entirely in your browser. It talks only to Spotify, and to LRCLIB for lyrics. Your Spotify sign-in and settings stay in this browser.</p>
+        <p>Turntable runs entirely in your browser. It talks only to Spotify, to LRCLIB for lyrics, and to MusicBrainz for record labels. Your Spotify sign-in and settings stay in this browser.</p>
       </section>
       <section>
         <h3>Credits</h3>
-        <p>Music, cover art and album details from <a href="https://open.spotify.com/" target="_blank" rel="noopener">Spotify</a>. Lyrics from <a href="https://lrclib.net/" target="_blank" rel="noopener">LRCLIB</a>, a free, community-made lyrics library. The turntable and speakers are drawn in your browser, and the crackle is synthesized, so there are no images or sounds to download.</p>
+        <p>Music, cover art and album details from <a href="https://open.spotify.com/" target="_blank" rel="noopener">Spotify</a>. Lyrics from <a href="https://lrclib.net/" target="_blank" rel="noopener">LRCLIB</a>, a free, community-made lyrics library. Photos of real record labels from the <a href="https://coverartarchive.org/" target="_blank" rel="noopener">Cover Art Archive</a>, found through <a href="https://musicbrainz.org/" target="_blank" rel="noopener">MusicBrainz</a>; when there isn’t one, the label is drawn in your browser. The turntable and speakers are drawn too, and the crackle is synthesized.</p>
       </section>
     </div>
     <form method="dialog" class="dialog-foot">
