@@ -137,7 +137,7 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
   .layout { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); align-items: start; }
   .crate {
     position: sticky; inset-block-start: 5.2rem;
-    max-block-size: calc(100dvh - 6.2rem); overflow-y: auto; overscroll-behavior: contain;
+    max-block-size: calc(100dvh - 6.2rem); overflow-y: auto;
   }
 }
 

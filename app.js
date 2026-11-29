@@ -1070,20 +1070,24 @@ function cycleRepeat() {
 $('repeat').addEventListener('click', cycleRepeat);
 demoEngine.repeat = settings.repeat;
 showRepeat();
-// Scrolling past the top or bottom of the track list carries on scrolling the page,
-// even in the middle of one flick of the wheel or trackpad.
-$('tracklist').addEventListener('wheel', (e) => {
-  if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-  const ol = e.currentTarget;
-  const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-  const max = ol.scrollHeight - ol.clientHeight;
-  let room = dy > 0 ? max - ol.scrollTop : -ol.scrollTop;
-  if (Math.abs(room) < 1) room = 0;
-  if (dy > 0 ? dy <= room : dy >= room) return;   // the list can take it all
-  e.preventDefault();
-  ol.scrollTop += room;
-  window.scrollBy({ top: dy - room, behavior: 'instant' });
-}, { passive: false });
+// Scrolling past the top or bottom of a scrolling area (the track list, the record
+// column) carries on scrolling the page, even in the middle of one flick.
+function scrollOnIntoPage(el) {
+  el.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+    const max = el.scrollHeight - el.clientHeight;
+    if (max <= 0 || getComputedStyle(el).overflowY === 'visible') return;   // not scrolling here
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    let room = dy > 0 ? max - el.scrollTop : -el.scrollTop;
+    if (Math.abs(room) < 1) room = 0;
+    if (dy > 0 ? dy <= room : dy >= room) return;   // it can take it all
+    e.preventDefault();
+    el.scrollTop += room;
+    window.scrollBy({ top: dy - room, behavior: 'instant' });
+  }, { passive: false });
+}
+scrollOnIntoPage($('tracklist'));
+scrollOnIntoPage(document.querySelector('.crate'));
 $('tracklist').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-index]');
   if (b) jumpTo(Number(b.dataset.index));
