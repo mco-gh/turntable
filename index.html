@@ -207,6 +207,7 @@
                 <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></svg>
               </button>
               <button type="button" class="t-btn" id="next" aria-label="Next track" title="Next track (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="M5 5l10 7-10 7z" fill="currentColor"/></svg></button>
+              <button type="button" class="t-btn repeat" id="repeat" data-repeat="off" aria-label="Repeat: off" title="Repeat: off (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg><span class="repeat-one" aria-hidden="true">1</span></button>
               <label class="volume" title="Volume">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
                 <input type="range" id="volume" min="0" max="100" value="70" aria-label="Volume">
@@ -362,10 +363,9 @@
           </select>
         </div>
         <div class="row">
-          <label for="ending">At the end of the album</label>
+          <label for="ending">At the end of the album (when not repeating)</label>
           <select id="ending">
             <option value="return">Lift the arm and stop</option>
-            <option value="repeat">Play it again</option>
             <option value="runout">Stay in the run-out groove</option>
           </select>
         </div>

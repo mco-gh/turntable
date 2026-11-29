@@ -16,7 +16,7 @@ A fully static, installable progressive web app: no server code, no build step.
   you are, with real gaps in the grooves where each track starts
 - Synced lyrics from [LRCLIB](https://lrclib.net) (click a line to jump there)
 - Click the record to stop it or start it again
-- Album info, track list, seek, volume, keyboard shortcuts (Space, ←/→, L, E, /)
+- Album info, track list, seek, volume, repeat the album or one song, keyboard shortcuts (Space, ←/→, R, L, E, /)
 - Singles and short EPs come on an old-school 7-inch 45, spider adapter and all
 - Real record labels: a photo of the actual label from the
   [Cover Art Archive](https://coverartarchive.org) (found through

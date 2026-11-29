@@ -213,6 +213,13 @@ export async function devices() {
 }
 
 // ───────── Engines ─────────
+/** Spotify's repeat: 'track' or 'off'. Repeating the album is the app's job, so the arm goes back. */
+function sendRepeat(mode, deviceId) {
+  if (!deviceId) return Promise.resolve();
+  return api('/me/player/repeat', { method: 'PUT', query: { state: mode === 'track' ? 'track' : 'off', device_id: deviceId } })
+    .catch((err) => console.warn('Repeat:', err));
+}
+
 class Emitter {
   #handlers = {};
   on(type, fn) { (this.#handlers[type] ??= []).push(fn); }
@@ -309,7 +316,11 @@ export class BrowserEngine extends Emitter {
       await new Promise((r) => setTimeout(r, 600));
       await api('/me/player/play', { method: 'PUT', query: { device_id: this.deviceId }, body });
     }
+    sendRepeat(this.repeat, this.deviceId);
   }
+
+  /** 'track' loops the current track on Spotify; the app handles repeating the album. */
+  async setRepeat(mode) { this.repeat = mode; if (this.album) await sendRepeat(mode, this.deviceId); }
 
   async pause() { await this.player?.pause(); }
   async resume() { await this.player?.resume(); }
@@ -359,8 +370,12 @@ export class ConnectEngine extends Emitter {
       method: 'PUT', query: { device_id: this.deviceId },
       body: { context_uri: album.uri, offset: { position: index }, position_ms: Math.max(0, Math.round(positionMs)) },
     });
+    sendRepeat(this.repeat, this.deviceId);
     this.#poll();
   }
+
+  /** 'track' loops the current track on Spotify; the app handles repeating the album. */
+  async setRepeat(mode) { this.repeat = mode; if (this.album) await sendRepeat(mode, this.deviceId); }
 
   #poll() {
     clearInterval(this.#timer);

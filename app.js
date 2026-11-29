@@ -48,6 +48,7 @@ function spotifyEngine() {
       ? new spotify.BrowserEngine(settings.volume / 100)
       : new spotify.ConnectEngine(settings.device, settings.volume / 100);
     engine.on('error', (err) => onEngineError(err));
+    engine.repeat = settings.repeat;
     spotifyEngineCache = { key: want, engine };
   }
   return spotifyEngineCache.engine;
@@ -288,7 +289,7 @@ function eject() {
 
 async function onAlbumEnd() {
   const my = job;
-  if (settings.ending === 'repeat') { await dropNeedle(0, 0, my); return; }
+  if (settings.repeat === 'album') { await dropNeedle(0, 0, my); return; }
   setMode('ended');
   deck.track(deck.runoutRadius());
   if (settings.crackle > 0) sound.startCrackle();
@@ -319,6 +320,14 @@ setInterval(() => {
   if (st && !st.paused && st.index >= 0) now.sawPlaying = true;
 
   if (now.mode === 'playing' && st && !quiet) {
+    // Repeating one song, but the player moved on anyway: put the needle back.
+    const prev = now.album.tracks[now.lastIndex];
+    if (settings.repeat === 'track' && prev && st.index !== now.lastIndex && now.lastPos > prev.ms - 4000) {
+      const again = now.lastIndex;
+      now.lastIndex = -1;
+      jumpTo(again);
+      return;
+    }
     // The end of the album: Spotify stops on (or goes back to) the first track.
     const last = now.album.tracks.length - 1;
     const wasNearEnd = now.lastIndex === last && now.lastPos > now.album.tracks[last].ms - 4000;
@@ -1041,6 +1050,26 @@ $('prev').addEventListener('click', () => {
 });
 $('next').addEventListener('click', () => { if (now.album && now.index < now.album.tracks.length - 1) jumpTo(now.index + 1); });
 $('eject').addEventListener('click', eject);
+
+// Repeat: off → the whole album → this song → off
+const REPEAT_TEXT = { off: 'off', album: 'the whole album', track: 'this song' };
+function showRepeat() {
+  const b = $('repeat');
+  b.dataset.repeat = settings.repeat;
+  b.setAttribute('aria-label', `Repeat: ${REPEAT_TEXT[settings.repeat]}`);
+  b.title = `Repeat: ${REPEAT_TEXT[settings.repeat]} (R)`;
+}
+function cycleRepeat() {
+  const next = { off: 'album', album: 'track', track: 'off' }[settings.repeat] ?? 'off';
+  update({ repeat: next });
+  demoEngine.setRepeat(next);
+  spotifyEngineCache?.engine.setRepeat(next);
+  showRepeat();
+  toast(`Repeat: ${REPEAT_TEXT[next]}`);
+}
+$('repeat').addEventListener('click', cycleRepeat);
+demoEngine.repeat = settings.repeat;
+showRepeat();
 $('tracklist').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-index]');
   if (b) jumpTo(Number(b.dataset.index));
@@ -1117,6 +1146,7 @@ addEventListener('keydown', (e) => {
   else if (key === 'ArrowLeft') { e.preventDefault(); $('prev').click(); }
   else if (key === 'l' || key === 'L') toggleLyrics();
   else if (key === 'e' || key === 'E') eject();
+  else if (key === 'r' || key === 'R') cycleRepeat();
   else if (key === '/') { e.preventDefault(); $('q').focus(); }
 });
 

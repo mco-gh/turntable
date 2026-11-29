@@ -450,6 +450,15 @@ input[type="range"] { inline-size: 100%; min-inline-size: 0; margin: 0; accent-c
   transition: scale 0.12s, background-color 0.15s;
 }
 .t-btn:hover { background: color-mix(in srgb, var(--accent) 14%, var(--sunken)); }
+/* Repeat: off, the whole album, or one song (with a little 1) */
+.t-btn.repeat { position: relative; }
+.t-btn.repeat:not([data-repeat="off"]) { color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--sunken)); }
+.repeat-one {
+  position: absolute; inset-block-start: 4px; inset-inline-end: 4px;
+  min-inline-size: 15px; block-size: 15px; border-radius: 8px; display: none; place-items: center;
+  background: var(--accent); color: var(--on-accent); font: 800 10px/1 var(--display);
+}
+.t-btn.repeat[data-repeat="track"] .repeat-one { display: grid; }
 .t-btn:active { scale: 0.93; }
 .t-btn.big { inline-size: 58px; block-size: 58px; background: var(--accent); color: var(--on-accent); border-color: transparent; box-shadow: 0 10px 22px -10px var(--accent); }
 .t-btn.big svg { inline-size: 1.7em; block-size: 1.7em; }

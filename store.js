@@ -11,7 +11,8 @@ export const KEYS = Object.freeze({
 
 export const FINISHES = Object.freeze(['walnut', 'teak', 'mod', 'midnight']);
 export const VINYLS = Object.freeze(['black', 'match', 'splatter', 'clear']);
-export const ENDINGS = Object.freeze(['return', 'repeat', 'runout']);
+export const ENDINGS = Object.freeze(['return', 'runout']);
+export const REPEATS = Object.freeze(['off', 'album', 'track']);
 
 export const DEFAULT_SETTINGS = Object.freeze({
   clientId: '',
@@ -20,7 +21,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   vinyl: 'black',
   speed: 'auto',         // 'auto' | '33' | '45'
   anim: 1,               // animation time scale; 0 skips it
-  ending: 'return',
+  ending: 'return',      // when not repeating
+  repeat: 'off',         // 'off' | 'album' | 'track'
   crackle: 0.5,          // 0 off, 0.5 gentle, 1 dusty
   pulse: true,
   autoLyrics: false,
@@ -67,6 +69,7 @@ export function sanitizeSettings(s = {}) {
     speed: oneOf(String(s.speed), ['auto', '33', '45'], d.speed),
     anim: num(s.anim, 0, 3, d.anim),
     ending: oneOf(s.ending, ENDINGS, d.ending),
+    repeat: oneOf(s.repeat, REPEATS, s.ending === 'repeat' ? 'album' : d.repeat),
     crackle: num(s.crackle, 0, 1, d.crackle),
     pulse: bool(s.pulse, d.pulse),
     autoLyrics: bool(s.autoLyrics, d.autoLyrics),

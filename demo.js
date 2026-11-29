@@ -112,6 +112,7 @@ export const demoAlbum = (id) => ALBUMS.find((a) => a.id === id);
 export class DemoEngine {
   kind = 'demo';
   album = null;
+  repeat = 'off';
   #handlers = {};
   #index = 0;
   #pos = 0;        // position in the track when the clock last started or stopped
@@ -125,6 +126,8 @@ export class DemoEngine {
   unlock() {}
   refresh() { return Promise.resolve(); }
   setVolume() { return Promise.resolve(); }
+  /** 'track' loops the current track; the app handles repeating the album. */
+  async setRepeat(mode) { this.repeat = mode; }
   disconnect() { clearInterval(this.#timer); }
 
   async play(album, index = 0, positionMs = 0) {
@@ -144,7 +147,10 @@ export class DemoEngine {
     if (this.#paused || !this.album) return;
     const t = this.album.tracks[this.#index];
     if (this.#now() < t.ms) return;
-    if (this.#index < this.album.tracks.length - 1) {
+    if (this.repeat === 'track') {
+      this.#pos = this.#now() - t.ms;
+      this.#at = performance.now();
+    } else if (this.#index < this.album.tracks.length - 1) {
       this.#pos = this.#now() - t.ms;
       this.#index += 1;
       this.#at = performance.now();
