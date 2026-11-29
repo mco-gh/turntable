@@ -469,7 +469,7 @@ input[type="range"] { inline-size: 100%; min-inline-size: 0; margin: 0; accent-c
 #eject { margin-inline-start: auto; }
 
 .tracklist summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; padding-block: 0.2rem; }
-.tracklist ol { margin-block-start: 0.4rem; max-block-size: 16rem; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 1px; padding-inline-end: 0.25rem; }
+.tracklist ol { margin-block-start: 0.4rem; max-block-size: 16rem; overflow-y: auto; display: grid; gap: 1px; padding-inline-end: 0.25rem; }
 .tracklist button {
   display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center;
   inline-size: 100%; min-block-size: 2.5rem; padding: 0.3rem 0.6rem;
