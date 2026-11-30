@@ -283,18 +283,26 @@
 
   <!-- Album info -->
   <dialog id="album-info" aria-labelledby="ai-title" closedby="any">
-    <div class="ai-top">
-      <img id="ai-cover" alt="" width="640" height="640">
-    </div>
     <div class="dialog-body ai-body">
-      <h2 id="ai-title"></h2>
-      <p class="ai-artist" id="ai-artist"></p>
+      <div class="ai-head">
+        <img id="ai-cover" alt="" width="640" height="640">
+        <div>
+          <h2 id="ai-title"></h2>
+          <p class="ai-artist" id="ai-artist"></p>
+        </div>
+      </div>
       <dl class="ai-facts" id="ai-facts"></dl>
+      <section class="ai-tracks-wrap" aria-labelledby="ai-tracks-title">
+        <h3 id="ai-tracks-title">Tracks</h3>
+        <p class="help" id="ai-tracks-status" role="status"></p>
+        <ol class="ai-tracks" id="ai-tracks"></ol>
+      </section>
       <p class="help" id="ai-copy"></p>
     </div>
     <form method="dialog" class="dialog-foot">
       <a class="soft-btn link-btn" id="ai-open" href="https://open.spotify.com/" target="_blank" rel="noopener">Open in Spotify</a>
-      <button class="primary-btn" autofocus>Close</button>
+      <button class="soft-btn" id="ai-close">Close</button>
+      <button type="button" class="primary-btn" id="ai-play" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Play this record</button>
     </form>
   </dialog>
 

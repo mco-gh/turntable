@@ -10,7 +10,8 @@ A fully static, installable progressive web app: no server code, no build step.
 ## Features
 
 - Album search (Spotify Web API) and your saved albums, with All / Albums / Singles / EPs
-  filters under the search bar (Spotify calls EPs singles; 4 or more tracks counts as an EP)
+  filters under the search bar (Spotify calls EPs singles; 4 or more tracks counts as an EP),
+  and a track list button on every record to see what's on it before you play it
 - Playback in the browser (Spotify Web Playback SDK), or remote control of any
   Spotify Connect device
 - The record-changing animation; a tone arm that tracks how far through the album

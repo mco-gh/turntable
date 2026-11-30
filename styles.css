@@ -564,6 +564,25 @@ input[type="range"] { inline-size: 100%; min-inline-size: 0; margin: 0; accent-c
 .album-card:hover .card-sleeve img, .album-card:focus-visible .card-sleeve img { translate: -4% 0; rotate: -2deg; }
 .album-card.wiggle { animation: nudge 0.45s ease 2; }
 .card-meta { display: grid; gap: 0.1rem; min-inline-size: 0; }
+/* The track list button, in the corner of each sleeve */
+.results > li { position: relative; }
+.card-tracks {
+  position: absolute; inset-block-start: 6px; inset-inline-start: 6px; z-index: 1;
+  display: grid; place-items: center; inline-size: 34px; block-size: 34px; padding: 0;
+  border: 0; border-radius: 50%;
+  background: rgb(20 14 10 / 0.62); color: #fff;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+  transition: opacity 0.2s, scale 0.12s, background-color 0.15s;
+}
+.card-tracks svg { inline-size: 18px; block-size: 18px; stroke-width: 2.2; }
+.card-tracks:hover { background: var(--accent); }
+.card-tracks:active { scale: 0.92; }
+/* With a mouse it shows up with the peeking record; on touch screens it's always there. */
+@media (hover: hover) {
+  .card-tracks { opacity: 0; }
+  .results > li:hover .card-tracks, .results > li:focus-within .card-tracks { opacity: 1; }
+}
 .card-title { font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .card-sub { font-size: 0.84rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-type { justify-self: start; margin-block-start: 0.15rem; padding: 0 0.45rem; border-radius: 999px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; background: var(--sunken); color: var(--muted); }
@@ -697,9 +716,23 @@ dialog::backdrop { background: rgb(25 10 5 / 0.5); -webkit-backdrop-filter: blur
 
 /* Album info */
 #album-info { inline-size: min(100vw - 1.5rem, 28rem); }
-.ai-top { padding: 1.25rem 1.25rem 0; }
-.ai-top img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; box-shadow: 0 20px 30px -18px rgb(0 0 0 / 0.6); }
-.ai-body { gap: 0.6rem; }
+.ai-body { gap: 0.6rem; padding-block-start: 1.25rem; }
+.ai-head { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
+.ai-head img { display: block; inline-size: 100%; block-size: auto; aspect-ratio: 1; object-fit: cover; border-radius: 6px; background: var(--sunken); box-shadow: 0 14px 22px -14px rgb(0 0 0 / 0.6); }
+.ai-head h2 { overflow-wrap: anywhere; }
+.ai-tracks-wrap { display: grid; gap: 0.3rem; }
+.ai-tracks-wrap h3 { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ai-tracks-status:empty, #ai-tracks-status:empty { display: none; }
+.ai-tracks { display: grid; gap: 1px; }
+.ai-tracks li { display: grid; grid-template-columns: 1.8rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: baseline; padding: 0.35rem 0.5rem; border-radius: 8px; }
+.ai-tracks li:nth-child(odd of :not(.ai-disc)) { background: var(--sunken); }
+.ai-tracks .tl-n { color: var(--muted); font-variant-numeric: tabular-nums; text-align: end; font-size: 0.85rem; }
+.ai-tracks .tl-d { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+.ai-tracks .ai-explicit { display: inline-grid; place-items: center; margin-inline-start: 0.35rem; padding: 0 0.25rem; border-radius: 3px; background: var(--muted); color: var(--surface); font-size: 0.62rem; font-weight: 800; vertical-align: 0.1em; }
+.ai-tracks .ai-disc { display: block; padding: 0.6rem 0.5rem 0.15rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#ai-play { display: inline-flex; align-items: center; gap: 0.4rem; }
+#ai-play[hidden] { display: none; }
+#ai-play svg { inline-size: 1.1em; block-size: 1.1em; }
 .ai-body h2 { font-family: var(--display); font-size: 1.4rem; }
 .ai-artist { font-weight: 600; color: var(--muted); }
 .ai-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-block: 0.4rem; }

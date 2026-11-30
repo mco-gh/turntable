@@ -116,9 +116,7 @@ async function putOnNow(summary, fromEl, my) {
   const eng = engineFor(summary);
   const fromRect = fromEl?.getBoundingClientRect() ?? null;
 
-  const full = summary.source === 'demo'
-    ? Promise.resolve(demoAlbum(summary.id))
-    : spotify.albumWithTracks(summary.id);
+  const full = fullAlbum(summary);
   full.catch(() => {});
   // The full album has the record company, which helps pick the right pressing.
   const labelJob = full.then((a) => startLabelLookup(a), () => null);
@@ -653,18 +651,61 @@ async function seekTo(ms) {
 }
 
 // ───────── Album info ─────────
-function showAlbumInfo() {
-  const a = now.album;
+/** The whole album with its tracks, fetched once per visit. */
+const fullAlbums = new Map();
+function fullAlbum(summary) {
+  if (summary.tracks) return Promise.resolve(summary);
+  if (summary.source === 'demo') return Promise.resolve(demoAlbum(summary.id));
+  if (!fullAlbums.has(summary.id)) {
+    const job = spotify.albumWithTracks(summary.id);
+    fullAlbums.set(summary.id, job);
+    job.catch(() => fullAlbums.delete(summary.id));
+    if (fullAlbums.size > 60) fullAlbums.delete(fullAlbums.keys().next().value);
+  }
+  return fullAlbums.get(summary.id);
+}
+
+// Album info: the playing record (click its sleeve), or any record in the crate
+// (its track list button), with its tracks and a button to play it.
+let info = { album: null, fromEl: null, job: 0 };
+function showAlbumInfo(a = now.album, fromEl = null) {
   if (!a) return;
-  $('ai-cover').src = a.cover;
+  const my = ++info.job;
+  info.album = a;
+  info.fromEl = fromEl;
+  $('ai-cover').src = a.cover || a.thumb;
   $('ai-cover').alt = `Cover of ${a.name}`;
   $('ai-title').textContent = a.name;
   $('ai-artist').textContent = a.artists.join(', ');
+  $('ai-open').hidden = a.source === 'demo';
+  $('ai-open').href = a.url || 'https://open.spotify.com/';
+  const playing = now.album?.id === a.id && now.mode !== 'empty';
+  $('ai-play').hidden = playing;
+  $('ai-close').className = playing ? 'primary-btn' : 'soft-btn';
+  fillAlbumInfo(a);
+  if (!a.tracks) {
+    $('ai-tracks-status').textContent = 'Pulling the inner sleeve out…';
+    fullAlbum(a).then((full) => {
+      if (my !== info.job) return;
+      info.album = full;
+      fillAlbumInfo(full);
+    }, (err) => {
+      if (my !== info.job) return;
+      $('ai-tracks-status').textContent = `Couldn’t get the tracks: ${err.message}`;
+    });
+  }
+  $('album-info').showModal();
+  (playing ? $('ai-close') : $('ai-play')).focus();
+}
+
+function fillAlbumInfo(a) {
+  const tracks = a.tracks ?? null;
+  const total = tracks ? tracks.reduce((t, x) => t + x.ms, 0) : 0;
   const facts = [
     ['Released', formatDate(a.releaseDate) || a.year || '—'],
-    ['Type', { album: 'Album', single: 'Single or EP', compilation: 'Compilation' }[a.type] ?? a.type],
-    ['Tracks', String(a.tracks.length)],
-    ['Length', lengthText(now.total)],
+    ['Type', a.type === 'single' ? (kindOf(a) === 'ep' ? 'EP' : 'Single') : ({ album: 'Album', compilation: 'Compilation' }[a.type] ?? a.type)],
+    ['Tracks', String(tracks?.length ?? a.totalTracks ?? '—')],
+    ['Length', tracks ? lengthText(total) : '…'],
   ];
   $('ai-facts').replaceChildren(...facts.map(([k, v]) => {
     const div = document.createElement('div');
@@ -676,10 +717,46 @@ function showAlbumInfo() {
     return div;
   }));
   $('ai-copy').textContent = (a.copyrights ?? []).join(' · ');
-  $('ai-open').hidden = a.source === 'demo';
-  $('ai-open').href = a.url || 'https://open.spotify.com/';
-  $('album-info').showModal();
+  if (!tracks) { $('ai-tracks').replaceChildren(); return; }
+  $('ai-tracks-status').textContent = tracks.length ? '' : 'No playable tracks.';
+  const discs = new Set(tracks.map((t) => t.disc ?? 1)).size;
+  const rows = [];
+  let disc = null;
+  for (const t of tracks) {
+    if (discs > 1 && t.disc !== disc) {
+      disc = t.disc;
+      const h = document.createElement('li');
+      h.className = 'ai-disc';
+      h.textContent = `Disc ${disc}`;
+      rows.push(h);
+    }
+    const li = document.createElement('li');
+    const n = document.createElement('span');
+    n.className = 'tl-n';
+    n.textContent = t.number ?? t.index + 1;
+    const name = document.createElement('span');
+    name.textContent = t.name;
+    if (t.explicit) {
+      const e = document.createElement('abbr');
+      e.className = 'ai-explicit';
+      e.title = 'Explicit';
+      e.textContent = 'E';
+      name.append(e);
+    }
+    const d = document.createElement('span');
+    d.className = 'tl-d';
+    d.textContent = fmt(t.ms);
+    li.append(n, name, d);
+    rows.push(li);
+  }
+  $('ai-tracks').replaceChildren(...rows);
 }
+
+$('ai-play').addEventListener('click', () => {
+  const { album, fromEl } = info;
+  $('album-info').close();
+  if (album) putOn(album, fromEl?.isConnected ? fromEl : null);
+});
 
 function formatDate(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s ?? '')) return /^\d{4}-\d{2}$/.test(s ?? '') ? new Date(`${s}-01T12:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long' }) : '';
@@ -732,7 +809,14 @@ function cardFor(album) {
     }
     putOn(album, img);
   });
-  li.append(b);
+  const tl = document.createElement('button');
+  tl.type = 'button';
+  tl.className = 'card-tracks';
+  tl.title = 'Track list';
+  tl.setAttribute('aria-label', `Track list for ${album.name}`);
+  tl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg>';
+  tl.addEventListener('click', () => showAlbumInfo(album, img));
+  li.append(b, tl);
   return li;
 }
 
@@ -1128,7 +1212,7 @@ $('volume').addEventListener('input', () => {
     else spotifyEngineCache?.engine.setVolume(v / 100).catch(() => {});
   }, 120);
 });
-$('now-sleeve').addEventListener('click', showAlbumInfo);
+$('now-sleeve').addEventListener('click', () => showAlbumInfo());
 $('lyrics-btn').addEventListener('click', () => toggleLyrics());
 $('lyrics-close').addEventListener('click', () => toggleLyrics(false));
 
