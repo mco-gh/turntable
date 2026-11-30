@@ -480,6 +480,9 @@ input[type="range"] { inline-size: 100%; min-inline-size: 0; margin: 0; accent-c
 .tracklist button.current .tl-n { color: var(--accent); }
 .tl-n, .tl-d { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
 .tl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The track's own artists, on compilations and the like */
+.tl-by { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.ai-tracks .tl-by { white-space: normal; }
 .explicit { display: inline-grid; place-items: center; inline-size: 1.1rem; block-size: 1.1rem; border-radius: 3px; background: var(--muted); color: var(--surface); font-size: 0.65rem; font-weight: 800; text-decoration: none; vertical-align: 0.1em; }
 .attribution a { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--muted); text-decoration: none; }
 .attribution a:hover { color: var(--text); }

@@ -394,6 +394,8 @@ function showNowPlaying(album) {
       e.textContent = 'E';
       name.append(' ', e);
     }
+    const by = artistLine(album, t);
+    if (by) name.append(by);
     const d = document.createElement('span');
     d.className = 'tl-d';
     d.textContent = fmt(t.ms);
@@ -420,7 +422,8 @@ function updateTrackUI(full) {
   }
   $('time-dur').textContent = fmt(t.ms);
   if (full) {
-    $('now-track').textContent = `${now.index + 1}. ${t.name}`;
+    const by = trackArtists(now.album, t);
+    $('now-track').textContent = `${now.index + 1}. ${t.name}${by ? ` — ${by}` : ''}`;
     for (const b of $('tracklist').querySelectorAll('button')) {
       const on = Number(b.dataset.index) === now.index;
       b.classList.toggle('current', on);
@@ -442,7 +445,7 @@ function setMediaSession() {
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t?.name ?? now.album.name,
-      artist: now.album.artists.join(', '),
+      artist: (t?.artists?.length ? t.artists : now.album.artists).join(', '),
       album: now.album.name,
       artwork: now.album.source === 'demo' ? [] : [{ src: now.album.cover, sizes: '640x640', type: 'image/jpeg' }],
     });
@@ -743,6 +746,8 @@ function fillAlbumInfo(a) {
       e.textContent = 'E';
       name.append(e);
     }
+    const by = artistLine(a, t);
+    if (by) name.append(by);
     const d = document.createElement('span');
     d.className = 'tl-d';
     d.textContent = fmt(t.ms);
@@ -823,6 +828,26 @@ function cardFor(album) {
 /** Album, single or EP. Spotify calls EPs singles; like Spotify's own rule, 4+ tracks is an EP. */
 const kindOf = (a) => (a.type === 'single' ? ((a.tracks?.length ?? a.totalTracks ?? 1) > 3 ? 'ep' : 'single') : 'album');
 const wanted = (a) => settings.kind === 'all' || kindOf(a) === settings.kind;
+
+/**
+ * A track's artists, but only when they aren't simply the album's: compilations,
+ * live recordings with guests, a duet or a featured singer. '' otherwise.
+ */
+function trackArtists(album, t) {
+  const own = (t?.artists ?? []).filter(Boolean);
+  if (!own.length) return '';
+  const key = (list) => list.map((x) => x.trim().toLowerCase()).sort().join('\u0000');
+  if (key(own) === key(album.artists ?? [])) return '';
+  return own.join(', ');
+}
+function artistLine(album, t) {
+  const by = trackArtists(album, t);
+  if (!by) return null;
+  const s = document.createElement('span');
+  s.className = 'tl-by';
+  s.textContent = by;
+  return s;
+}
 const KIND_TEXT = { all: 'Records', album: 'Albums', single: 'Singles', ep: 'EPs' };
 const kindLower = (k) => (k === 'ep' ? 'EPs' : KIND_TEXT[k].toLowerCase());
 
