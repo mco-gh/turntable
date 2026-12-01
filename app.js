@@ -1176,6 +1176,24 @@ $('prev').addEventListener('click', () => {
 $('next').addEventListener('click', () => { if (now.album && now.index < now.album.tracks.length - 1) jumpTo(now.index + 1); });
 $('eject').addEventListener('click', eject);
 
+// Full screen: just the turntable and speakers (where the browser allows it; not iPhones)
+const stageEl = $('stage');
+const fullOn = () => (document.fullscreenElement || document.webkitFullscreenElement) === stageEl;
+function toggleFull() {
+  if (fullOn()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+  else (stageEl.requestFullscreen || stageEl.webkitRequestFullscreen)?.call(stageEl)?.catch?.(() => {});
+}
+function showFull() {
+  const on = fullOn();
+  $('stage-full').classList.toggle('on', on);
+  $('stage-full').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
+  $('stage-full').title = on ? 'Leave full screen (F or Esc)' : 'Full screen (F)';
+}
+$('stage-full').hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+$('stage-full').addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', showFull);
+document.addEventListener('webkitfullscreenchange', showFull);
+
 // Repeat: off → the whole album → this song → off
 const REPEAT_TEXT = { off: 'off', album: 'the whole album', track: 'this song' };
 function showRepeat() {
@@ -1290,6 +1308,7 @@ addEventListener('keydown', (e) => {
   else if (key === 'l' || key === 'L') toggleLyrics();
   else if (key === 'e' || key === 'E') eject();
   else if (key === 'r' || key === 'R') cycleRepeat();
+  else if ((key === 'f' || key === 'F') && !$('stage-full').hidden) toggleFull();
   else if (key === '/') { e.preventDefault(); $('q').focus(); }
 });
 

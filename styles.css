@@ -165,6 +165,30 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
   overflow: hidden;
   isolation: isolate;
 }
+/* Full screen: the turntable and speakers fill the screen, sitting on the sideboard. */
+.stage-full {
+  position: absolute; z-index: 2; inset-block-end: 6px; inset-inline-end: 8px;
+  display: grid; place-items: center; inline-size: 36px; block-size: 36px; padding: 0;
+  border: 0; border-radius: 50%;
+  background: rgb(20 14 10 / 0.55); color: #fff;
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  opacity: 0.75; transition: opacity 0.2s, background-color 0.15s, scale 0.12s;
+}
+.stage-full:hover, .stage-full:focus-visible { opacity: 1; background: var(--accent); }
+.stage-full:active { scale: 0.92; }
+.stage-full svg { inline-size: 20px; block-size: 20px; stroke-width: 2.2; }
+.stage-full .i-shrink, .stage-full.on .i-expand { display: none; }
+.stage-full.on .i-shrink { display: block; }
+.stage:fullscreen {
+  border-radius: 0; box-shadow: none;
+  align-content: end;
+  padding-block: 6vh 12vh;
+  padding-inline: max(3vw, calc((100vw - 200vh) / 2));
+}
+.stage:fullscreen::after { block-size: 12vh; }
+.stage:fullscreen .stage-full { inset-block-end: 1.5vh; inset-inline-end: 1.5vw; inline-size: 44px; block-size: 44px; }
+.stage:fullscreen .stage-full:not(:hover, :focus-visible) { opacity: 0.45; }
+
 /* The sideboard everything sits on */
 .stage::after {
   content: ""; position: absolute; z-index: -1;
