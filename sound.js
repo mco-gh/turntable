@@ -124,3 +124,43 @@ export function tick(amount = 0.25) {
   src.connect(hp).connect(g).connect(master);
   src.start();
 }
+
+/**
+ * Route an <audio> element through Web Audio so we can listen to it: returns a
+ * function giving { low, high } loudness (0–1) for the speakers, or null when
+ * Web Audio isn't available (the element then plays as it is).
+ */
+export function listenTo(el) {
+  const c = ensure();
+  if (!c) return null;
+  const src = c.createMediaElementSource(el);
+  const an = c.createAnalyser();
+  an.fftSize = 1024;
+  an.smoothingTimeConstant = 0.3;
+  src.connect(an);
+  an.connect(c.destination);
+  const bins = new Uint8Array(an.frequencyBinCount);
+  const hz = c.sampleRate / an.fftSize;
+  const band = (lo, hi) => [Math.max(1, Math.round(lo / hz)), Math.max(2, Math.round(hi / hz))];
+  const [l0, l1] = band(40, 250);
+  const [h0, h1] = band(900, 3500);   // old records have little above 3–4 kHz
+  // Old recordings are quiet and thin, new ones loud: measure each band against its
+  // own recent average and peak, so the cones kick on the beats whatever the record.
+  const band2 = () => ({ avg: 0.1, peak: 0.2 });
+  const L = band2(), H = band2();
+  const kick = (b, v, curve) => {
+    b.avg = b.avg * 0.96 + v * 0.04;
+    b.peak = Math.max(v, b.peak * 0.995, b.avg + 0.03);
+    const floor = b.avg * 0.8;
+    return Math.min(1, Math.max(0, (v - floor) / (b.peak - floor))) ** curve;
+  };
+  return () => {
+    an.getByteFrequencyData(bins);
+    let lo = 0, hi = 0;
+    for (let i = l0; i <= l1; i++) lo += bins[i];
+    for (let i = h0; i <= h1; i++) hi += bins[i];
+    lo /= (l1 - l0 + 1) * 255;
+    hi /= (h1 - h0 + 1) * 255;
+    return { low: kick(L, lo, 1.5), high: kick(H, hi, 0.8) };
+  };
+}

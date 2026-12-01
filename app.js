@@ -38,7 +38,7 @@ const deck = new Deck({
 });
 
 // ───────── Playback state ─────────
-const demoEngine = new DemoEngine();
+const demoEngine = new DemoEngine(settings.volume / 100);
 let spotifyEngineCache = null;
 function spotifyEngine() {
   const want = settings.device === 'browser' ? 'browser' : `connect:${settings.device}`;
@@ -57,6 +57,8 @@ function spotifyEngine() {
 const isSeven = (album) => album?.type === 'single' && (album.tracks?.length ?? album.totalTracks ?? 99) <= 6;
 
 const engineFor = (album) => (album?.source === 'demo' ? demoEngine : spotifyEngine());
+// The speakers can follow the demo records' real sound (Spotify's is out of reach).
+deck.levels = () => (now.album?.source === 'demo' ? demoEngine.levels?.() ?? null : null);
 
 const now = {
   album: null,        // the full album, with tracks
@@ -406,7 +408,7 @@ function showNowPlaying(album) {
   const demo = album.source === 'demo';
   $('open-spotify').hidden = demo;
   $('open-spotify').href = album.url || 'https://open.spotify.com/';
-  $('now-kicker').textContent = demo ? 'Demo record · no music' : 'Now playing';
+  $('now-kicker').textContent = demo ? 'Demo record · public domain' : 'Now playing';
   updateTrackUI(true);
 }
 
@@ -584,7 +586,8 @@ async function renderLyrics() {
   let found = null;
   try {
     found = album.source === 'demo'
-      ? (t.lrc ? { synced: parseLrc(t.lrc), plain: '', instrumental: false } : (t.name.includes('Instrumental') ? { instrumental: true } : null))
+    && (t.lrc || t.instrumental)
+      ? (t.lrc ? { synced: parseLrc(t.lrc), plain: '', instrumental: false } : { instrumental: true })
       : await findLyrics({ artist: t.artists?.[0] ?? album.artists[0], track: t.name, album: album.name, ms: t.ms });
   } catch (err) {
     if (lyricsFor === key) body.replaceChildren(message(`Couldn’t reach the lyrics library (${err.message}).`));
@@ -975,7 +978,7 @@ function setConnected(on) {
   $('settings-connect').textContent = on ? 'Reconnect' : 'Connect Spotify';
   $('now-hint-text').textContent = on
     ? 'Search for an album, then click it to put it on.'
-    : 'Click a demo record to see the show, or connect Spotify for real music.';
+    : 'Click a demo record to hear it, or connect Spotify to play any album.';
   $('account').textContent = on
     ? (account ? `Connected as ${account.display_name || account.id}${account.product && account.product !== 'premium' ? ' (playing music needs Premium)' : ''}.` : 'Connected.')
     : 'Not connected.';
@@ -1183,7 +1186,16 @@ function toggleFull() {
   if (fullOn()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
   else (stageEl.requestFullscreen || stageEl.webkitRequestFullscreen)?.call(stageEl)?.catch?.(() => {});
 }
+/** Center the turntable and speakers on the screen: the same space above and below. */
+function layoutFull() {
+  if (!fullOn()) { stageEl.style.removeProperty('--fs-pad'); return; }
+  const h = Math.max(...[...stageEl.children].filter((c) => !c.classList.contains('stage-full')).map((c) => c.getBoundingClientRect().height));
+  stageEl.style.setProperty('--fs-pad', `${Math.max(innerHeight * 0.05, (innerHeight - h) / 2)}px`);
+}
+addEventListener('resize', () => { if (fullOn()) layoutFull(); });
 function showFull() {
+  layoutFull();
+  requestAnimationFrame(layoutFull);   // once the screen has settled
   const on = fullOn();
   $('stage-full').classList.toggle('on', on);
   $('stage-full').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
@@ -1253,6 +1265,7 @@ $('volume').addEventListener('input', () => {
     update({ volume: v });
     if (now.album) engine().setVolume(v / 100).catch(() => {});
     else spotifyEngineCache?.engine.setVolume(v / 100).catch(() => {});
+    if (now.album?.source !== 'demo') demoEngine.setVolume(v / 100);
   }, 120);
 });
 $('now-sleeve').addEventListener('click', () => showAlbumInfo());

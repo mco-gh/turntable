@@ -1,7 +1,7 @@
 // Offline support: precache the app shell, fetch fresh when online, fall back to the cache offline.
 // Spotify, its player and the lyrics library are other origins and never cached here.
 // Bump VERSION whenever any file below changes.
-const VERSION = 'v13';
+const VERSION = 'v14';
 const CACHE = `turntable-${VERSION}`;
 const ASSETS = [
   './',
@@ -41,6 +41,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   // Coming back from Spotify's sign-in (?code=...) must always reach the page fresh.
   if (url.searchParams.has('code') || url.searchParams.has('error')) return;
+  // The demo records' audio streams in pieces (range requests): leave it to the browser.
+  if (url.pathname.includes('/music/')) return;
 
   // Network first, so a new version shows up on the very next load; the cache is the
   // fallback for when you're offline.

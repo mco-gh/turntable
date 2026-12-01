@@ -28,8 +28,10 @@ A fully static, installable progressive web app: no server code, no build step.
   clear vinyl; 33⅓ / 45 / automatic; animation speed; what to do at the end of the
   album; synthesized vinyl crackle; speaker motion; auto-lyrics; real record labels; screen wake lock;
   light / dark / system
-- Demo records (invented albums with drawn covers) so the whole show works with no
-  Spotify account
+- Demo records that really play, with no Spotify account: public-domain recordings of
+  Bach (Kimiko Ishizaka's Open Goldberg Variations), Chopin nocturnes, 1906–1924 ragtime
+  and jazz, and a Caruso 45, with drawn covers. The speakers move to their actual sound.
+  Sources and licenses are in [music/SOURCES.md](music/SOURCES.md)
 
 ## Spotify setup (each person uses their own Client ID)
 
@@ -71,7 +73,8 @@ Then open http://127.0.0.1:4174/turntable/. The service worker isn't registered 
 | `app.js` | the glue: putting records on, controls, now playing, search, lyrics, settings |
 | `deck.js` | the platter, tone-arm geometry and motion, speakers, the sleeve/record animation |
 | `spotify.js` | PKCE sign-in, the Web API, and the browser (SDK) and Connect playback engines |
-| `demo.js` | demo albums with SVG covers, and a silent clock-driven engine |
+| `demo.js` | the demo records, their SVG covers, and a player for their audio files |
+| `music/` | the demo records' audio (AAC), and `SOURCES.md` with where each came from |
 | `lyrics.js` | LRCLIB lookup and LRC parsing |
 | `labels.js` | real record labels: MusicBrainz search, Cover Art Archive photos, finding the label in the photo |
 | `sound.js` | Web Audio crackle, needle drop and tick |
@@ -85,4 +88,5 @@ Icons are rendered from `icons/icon.svg` and `build/icons/full-bleed.svg` with
 
 Spotify's audio is DRM-protected and can't be analyzed in the browser (and its
 audio-analysis API is closed to new apps), so the speakers move to a stand-in groove
-rather than the actual music.
+rather than the actual music. The demo records are our own files, so with those the
+speakers follow the real sound.

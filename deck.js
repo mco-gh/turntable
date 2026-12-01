@@ -369,8 +369,16 @@ export class Deck {
     armShadow.style.transform = `translate(${off}px, ${off * 1.2}px) rotate(${this.phi}deg)`;
     armShadow.style.opacity = String(0.32 - this.lift * 0.12);
 
-    // Speakers: without access to Spotify's audio, a lively stand-in groove.
-    if (this.pulsing && this.pulseOn && this.needleDown && this.rpm > 20) {
+    // Speakers: the real music when we can hear it (the demo records); Spotify's
+    // audio is out of reach, so otherwise a lively stand-in groove.
+    const active = this.pulsing && this.pulseOn && this.needleDown && this.rpm > 20;
+    const levels = active ? this.levels?.() : null;
+    if (levels) {
+      for (const c of cones) {
+        const big = c.dataset.size === 'woofer';
+        c.style.transform = `scale(${1 + (big ? 0.06 * levels.low : 0.035 * levels.high)})`;
+      }
+    } else if (active) {
       this.beat += dt;
       const period = 60 / 116;
       const ph = (this.beat % period) / period;
