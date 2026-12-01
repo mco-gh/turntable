@@ -185,10 +185,35 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 .stage:fullscreen {
   border-radius: 0; box-shadow: none;
   align-content: end;
-  padding-block: var(--fs-pad, 6vh) var(--fs-pad, 12vh);
+  padding-block: var(--fs-top, 6vh) var(--fs-bottom, 12vh);
   padding-inline: max(3vw, calc((100vw - 200vh) / 2));
+  /* The wall stripes stay behind the equipment, wherever it sits */
+  background:
+    linear-gradient(to bottom, transparent 26%,
+      var(--s1) 26% 31.5%, transparent 31.5% 33%,
+      var(--s2) 33% 38.5%, transparent 38.5% 40%,
+      var(--s3) 40% 45.5%, transparent 45.5% 47%,
+      var(--s4) 47% 52.5%, transparent 52.5%)
+      0 calc(var(--fs-top, 6vh) - var(--fs-h, 60vh) * 0.12) / 100% calc(var(--fs-h, 60vh) * 1.2) no-repeat,
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, white 30%, var(--wall)), var(--wall));
 }
-.stage:fullscreen::after { block-size: var(--fs-pad, 12vh); }
+.stage:fullscreen::after { block-size: var(--fs-bottom, 12vh); }
+
+/* In full screen, what's playing: on the wall above the turntable */
+.stage-now { display: none; }
+.stage:fullscreen .stage-now:not([hidden]) {
+  position: absolute; inset-inline: 0; inset-block-start: 0; block-size: var(--fs-top, 20vh);
+  display: flex; align-items: center; justify-content: center; gap: clamp(1rem, 2.5vw, 2.5rem);
+  padding: 3vh 6vw 2vh;
+}
+.stage-now img {
+  block-size: min(70%, 20vh); inline-size: auto; aspect-ratio: 1; object-fit: cover; flex: none;
+  border-radius: 6px; box-shadow: 0 1.2vh 2.4vh -1vh rgb(0 0 0 / 0.5);
+}
+.sn-text { display: grid; gap: 0.6vh; min-inline-size: 0; max-inline-size: 60vw; }
+.sn-album { font: 800 clamp(1.4rem, 4.4vh, 3.4rem)/1.05 var(--display); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sn-artist { font-size: clamp(1rem, 2.4vh, 1.8rem); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sn-track { font-size: clamp(1rem, 2.6vh, 2rem); font-weight: 700; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage:fullscreen .stage-full { inset-block-end: 1.5vh; inset-inline-end: 1.5vw; inline-size: 44px; block-size: 44px; }
 .stage:fullscreen .stage-full:not(:hover, :focus-visible) { opacity: 0.45; }
 

@@ -282,6 +282,7 @@ function eject() {
     await takeOff();
     if (my !== job) return;
     showNowPlaying(null);
+    showStageNow(null);
     setMode('empty');
     if (!lyricsPanel.hidden) renderLyrics();
   });
@@ -426,6 +427,7 @@ function updateTrackUI(full) {
   if (full) {
     const by = trackArtists(now.album, t);
     $('now-track').textContent = `${now.index + 1}. ${t.name}${by ? ` — ${by}` : ''}`;
+    showStageNow(album, t, by);
     for (const b of $('tracklist').querySelectorAll('button')) {
       const on = Number(b.dataset.index) === now.index;
       b.classList.toggle('current', on);
@@ -439,6 +441,16 @@ function updateTrackUI(full) {
       if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - cur.offsetHeight) list.scrollTo({ top: top - 40, behavior: 'smooth' });
     }
   }
+}
+
+/** The full-screen sign: album, artist and the song that's on. */
+function showStageNow(album, t, by) {
+  $('stage-now').hidden = !album;
+  if (!album) return;
+  if ($('sn-cover').getAttribute('src') !== (album.cover || album.thumb)) $('sn-cover').src = album.cover || album.thumb;
+  $('sn-album').textContent = album.name;
+  $('sn-artist').textContent = album.artists.join(', ');
+  $('sn-track').textContent = `♪ ${now.index + 1}. ${t.name}${by ? ` — ${by}` : ''}`;
 }
 
 function setMediaSession() {
@@ -1186,11 +1198,18 @@ function toggleFull() {
   if (fullOn()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
   else (stageEl.requestFullscreen || stageEl.webkitRequestFullscreen)?.call(stageEl)?.catch?.(() => {});
 }
-/** Center the turntable and speakers on the screen: the same space above and below. */
+/**
+ * Place the turntable and speakers a little below the middle of the screen, with
+ * what's playing on the wall above them.
+ */
 function layoutFull() {
-  if (!fullOn()) { stageEl.style.removeProperty('--fs-pad'); return; }
-  const h = Math.max(...[...stageEl.children].filter((c) => !c.classList.contains('stage-full')).map((c) => c.getBoundingClientRect().height));
-  stageEl.style.setProperty('--fs-pad', `${Math.max(innerHeight * 0.05, (innerHeight - h) / 2)}px`);
+  if (!fullOn()) { for (const v of ['--fs-top', '--fs-bottom', '--fs-h']) stageEl.style.removeProperty(v); return; }
+  const kit = [...stageEl.children].filter((c) => c.classList.contains('speaker') || c.classList.contains('deck-wrap'));
+  const h = Math.max(...kit.map((c) => c.getBoundingClientRect().height));
+  const spare = Math.max(0, innerHeight - h);
+  stageEl.style.setProperty('--fs-h', `${h}px`);
+  stageEl.style.setProperty('--fs-top', `${Math.max(innerHeight * 0.05, spare * 0.6)}px`);
+  stageEl.style.setProperty('--fs-bottom', `${Math.max(innerHeight * 0.05, spare * 0.4)}px`);
 }
 addEventListener('resize', () => { if (fullOn()) layoutFull(); });
 function showFull() {
