@@ -210,8 +210,8 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
   block-size: min(70%, 20vh); inline-size: auto; aspect-ratio: 1; object-fit: cover; flex: none;
   border-radius: 6px; box-shadow: 0 1.2vh 2.4vh -1vh rgb(0 0 0 / 0.5);
 }
-.sn-text { display: grid; gap: 0.6vh; min-inline-size: 0; max-inline-size: 60vw; }
-.sn-album { font: 800 clamp(1.4rem, 4.4vh, 3.4rem)/1.05 var(--display); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sn-text { display: grid; gap: 0.3vh; min-inline-size: 0; max-inline-size: 60vw; }
+.sn-album { font: 800 clamp(1.4rem, 4.4vh, 3.4rem)/1.25 var(--display); padding-block: 0.05em 0.12em; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sn-artist { font-size: clamp(1rem, 2.4vh, 1.8rem); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sn-track { font-size: clamp(1rem, 2.6vh, 2rem); font-weight: 700; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stage:fullscreen .stage-full { inset-block-end: 1.5vh; inset-inline-end: 1.5vw; inline-size: 44px; block-size: 44px; }
