@@ -90,3 +90,11 @@ Spotify's audio is DRM-protected and can't be analyzed in the browser (and its
 audio-analysis API is closed to new apps), so the speakers move to a stand-in groove
 rather than the actual music. The demo records are our own files, so with those the
 speakers follow the real sound.
+
+## License
+
+Code by Marc Cohen is licensed under the [Apache License 2.0](LICENSE). If you
+redistribute it or build on it, keep the [NOTICE](NOTICE) file with your copy, as the
+license requires. I'd also appreciate a credit in your README and on any website or app
+you make from it, such as: *Based on [Turntable](https://github.com/mco-gh/turntable) by Marc Cohen.*
+Third-party code and data keep their own licenses, as noted above and in `vendor/`.
