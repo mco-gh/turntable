@@ -41,7 +41,7 @@ which needs only a Client ID, and each person pastes their own in Settings:
 1. At https://developer.spotify.com/dashboard, create an app (needs Spotify Premium).
 2. Add the Redirect URI Settings shows: `https://mco.dev/turntable/` live, or
    `http://127.0.0.1:4174/turntable/` locally (Spotify rejects `localhost`).
-3. Tick **Web API** and **Web Playback SDK**, then paste the Client ID into Settings.
+3. Agree to the terms, press Save, then paste the Client ID into Settings.
 4. In Development Mode, add other users (up to five) under User Management.
 
 Tokens and settings are kept in the browser's localStorage (`turntable:*`).
