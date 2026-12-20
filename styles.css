@@ -125,6 +125,9 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 .icon-btn:active { scale: 0.94; }
 .icon-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .icon-btn.small { inline-size: 36px; block-size: 36px; }
+a.icon-btn { color: inherit; }
+.icon-btn .gh { fill: currentColor; stroke: none; }
+@media (max-width: 26rem) { .topbar { gap: .4rem; } .header-actions { gap: .15rem; } }
 
 .layout {
   display: grid; gap: 1.25rem;
