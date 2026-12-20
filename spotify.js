@@ -4,6 +4,7 @@
 // device). Both engines share the shape of DemoEngine in demo.js.
 
 import { KEYS, read, write } from './store.js';
+import * as i18n from './i18n.js';
 
 const ACCOUNTS = 'https://accounts.spotify.com';
 const API = 'https://api.spotify.com/v1';
@@ -63,7 +64,7 @@ async function tokenRequest(params) {
     body: new URLSearchParams(params),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error_description || body.error || `Spotify sign-in failed (${res.status})`);
+  if (!res.ok) throw new Error(body.error_description || body.error || i18n.t('spotify.signInStatus', { status: res.status }));
   return body;
 }
 
@@ -90,7 +91,7 @@ export async function completeSignIn() {
   history.replaceState(null, '', redirectUri() + location.hash);
   write(KEYS.pkce, null);
   if (params.has('error')) return params.get('error') === 'access_denied' ? 'denied' : new Error(params.get('error'));
-  if (!pending || pending.state !== params.get('state')) return new Error('That sign-in link had expired. Please connect again.');
+  if (!pending || pending.state !== params.get('state')) return new Error(i18n.t('spotify.expired'));
   try {
     const t = await tokenRequest({
       grant_type: 'authorization_code', code: params.get('code'),
@@ -107,12 +108,12 @@ let refreshing = null;
 /** A valid access token, refreshing it when it's about to expire. */
 export async function accessToken({ force = false } = {}) {
   const auth = read(KEYS.auth);
-  if (!auth) throw new AuthError('Not connected to Spotify');
+  if (!auth) throw new AuthError(i18n.t('spotify.notConnected'));
   if (!force && auth.access && auth.expires - Date.now() > 60_000) return auth.access;
-  if (!auth.refresh) { signOut(); throw new AuthError('Your Spotify session ended. Please connect again.'); }
+  if (!auth.refresh) { signOut(); throw new AuthError(i18n.t('spotify.ended')); }
   refreshing ??= tokenRequest({ grant_type: 'refresh_token', refresh_token: auth.refresh, client_id: auth.clientId })
     .then((t) => saveTokens(t, auth.clientId, auth).access)
-    .catch((err) => { signOut(); throw new AuthError(`Your Spotify session ended (${err.message}). Please connect again.`); })
+    .catch((err) => { signOut(); throw new AuthError(i18n.t('spotify.endedWhy', { why: err.message })); })
     .finally(() => { refreshing = null; });
   return refreshing;
 }
@@ -146,7 +147,7 @@ export async function api(path, { method = 'GET', query, body, retry = true } = 
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = null; }
   if (!res.ok) {
-    const msg = data?.error?.message || data?.error_description || `Spotify said ${res.status}`;
+    const msg = data?.error?.message || data?.error_description || i18n.t('spotify.status', { status: res.status });
     throw new ApiError(msg, res.status, data?.error?.reason);
   }
   return data;
@@ -243,7 +244,7 @@ function loadSdk() {
     const s = document.createElement('script');
     s.src = 'https://sdk.scdn.co/spotify-player.js';
     s.async = true;
-    s.onerror = () => { sdkPromise = null; reject(new Error('Couldn’t load Spotify’s player. Check your connection.')); };
+    s.onerror = () => { sdkPromise = null; reject(new Error(i18n.t('player.noLoad'))); };
     document.head.append(s);
   });
   return sdkPromise;
@@ -269,16 +270,16 @@ export class BrowserEngine extends Emitter {
         volume: this.volume,
       });
       const ready = new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('Spotify’s player didn’t start. Try reloading the page.')), 20000);
+        const timer = setTimeout(() => reject(new Error(i18n.t('player.noStart'))), 20000);
         this.player.addListener('ready', ({ device_id }) => { clearTimeout(timer); this.deviceId = device_id; resolve(); });
         for (const type of ['initialization_error', 'authentication_error', 'account_error']) {
           this.player.addListener(type, ({ message }) => {
             clearTimeout(timer);
             const err = new Error(type === 'account_error'
-              ? 'Playing music needs Spotify Premium.'
+              ? i18n.t('player.premium')
               : type === 'initialization_error'
-                ? `This browser can’t play Spotify (${message}).`
-                : `Spotify sign-in problem: ${message}`);
+                ? i18n.t('player.unsupported', { why: message })
+                : i18n.t('player.signIn', { why: message }));
             err.code = type;
             reject(err);
             this.emit('error', err);
@@ -293,7 +294,7 @@ export class BrowserEngine extends Emitter {
         this.emit('change');
       });
       const ok = await this.player.connect();
-      if (!ok) throw new Error('Couldn’t connect to Spotify’s player.');
+      if (!ok) throw new Error(i18n.t('player.noConnect'));
       await ready;
     })();
     this.#ready.catch(() => { this.#ready = null; });

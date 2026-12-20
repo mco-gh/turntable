@@ -1,6 +1,8 @@
 // Lyrics from LRCLIB (https://lrclib.net), a free, open lyrics library with
 // time-synced lines for many songs. No key needed, and it allows browser requests.
 
+import { t } from './i18n.js';
+
 const BASE = 'https://lrclib.net/api';
 const cache = new Map();
 
@@ -48,7 +50,7 @@ export async function findLyrics({ artist, track, album, ms }) {
         const found = shape(await res.json());
         if (found) return found;
       } else if (res.status !== 404) {
-        throw new Error(`The lyrics library said ${res.status}`);
+        throw new Error(t('lyrics.status', { status: res.status }));
       }
     }
     // Last resort: a search, preferring synced lyrics of about the right length.

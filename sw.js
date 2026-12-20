@@ -1,13 +1,18 @@
 // Offline support: precache the app shell, fetch fresh when online, fall back to the cache offline.
 // Spotify, its player and the lyrics library are other origins and never cached here.
 // Bump VERSION whenever any file below changes.
-const VERSION = 'v20';
+const VERSION = 'v21';
 const CACHE = `turntable-${VERSION}`;
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './i18n.js',
+  './languages/en.js',
+  './languages/fr.js',
+  './languages/es.js',
+  './languages/de.js',
   './deck.js',
   './demo.js',
   './lyrics.js',

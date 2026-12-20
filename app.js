@@ -6,6 +6,9 @@ import { Deck } from './deck.js';
 import { findLyrics, parseLrc } from './lyrics.js';
 import * as sound from './sound.js';
 import { findLabel, companyFor, photoStyle } from './labels.js';
+import * as i18n from './i18n.js'; // i18n.t(), because t is a track in here
+
+i18n.startLanguage('turntable:lang');
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,8 +21,12 @@ const fmt = (ms) => {
 };
 const lengthText = (ms) => {
   const min = Math.round(ms / 60000);
-  return min >= 60 ? `${Math.floor(min / 60)} hr ${min % 60} min` : `${min} min`;
+  return min >= 60 ? i18n.t('length.hours', { h: Math.floor(min / 60), m: min % 60 }) : i18n.t('length.minutes', { m: min });
 };
+
+/** Show a line of text, and remember how to say it again in another language. */
+const said = new Map();
+function say(id, text) { said.set(id, text); $(id).textContent = text(); }
 
 let settings = loadSettings();
 let connected = false;
@@ -87,9 +94,9 @@ function setMode(mode) {
   now.mode = mode;
   document.body.dataset.mode = mode;
   const playing = mode === 'playing';
-  $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  $('play').setAttribute('aria-label', i18n.t(playing ? 'pause' : 'play'));
   $('play').classList.toggle('is-playing', playing);
-  $('record').setAttribute('aria-label', playing ? 'Stop the record' : 'Play the record');
+  $('record').setAttribute('aria-label', i18n.t(playing ? 'record.stop' : 'record.play'));
   deck.setPulse(playing);
   if (playing && deck.needleDown) sound.startCrackle(); else if (!playing) sound.stopCrackle();
   updateWakeLock();
@@ -132,12 +139,12 @@ async function putOnNow(summary, fromEl, my) {
   try {
     album = await full;
   } catch (err) {
-    toast(`Couldn’t open that album: ${err.message}`, 5000);
+    toast(i18n.t('openFailed', { why: err.message }), 5000);
     setMode('empty');
     return;
   }
   if (my !== job) return;
-  if (!album.tracks.length) { toast('That album has no playable tracks.'); setMode('empty'); return; }
+  if (!album.tracks.length) { toast(i18n.t('noTracks')); setMode('empty'); return; }
 
   loadAlbum(album);
   const colors = await labelColors(album);
@@ -372,12 +379,12 @@ setInterval(() => { if (now.mode === 'playing') engine().refresh?.().catch(() =>
 function showNowPlaying(album) {
   $('now-empty').hidden = Boolean(album);
   $('now-full').hidden = !album;
-  if (!album) { document.title = 'Turntable — play any Spotify album on a retro record player'; return; }
+  if (!album) { document.title = i18n.t('title'); return; }
   $('now-cover').src = album.cover;
-  $('now-cover').alt = `Cover of ${album.name}`;
+  $('now-cover').alt = i18n.t('cover', { name: album.name });
   $('now-title').textContent = album.name;
   $('now-artist').textContent = album.artists.join(', ');
-  $('tracklist-sum').textContent = `${album.tracks.length} ${album.tracks.length === 1 ? 'track' : 'tracks'} · ${lengthText(now.total)}`;
+  $('tracklist-sum').textContent = `${i18n.tn('tracks', album.tracks.length)} · ${lengthText(now.total)}`;
   const multiDisc = new Set(album.tracks.map((t) => t.disc)).size > 1;
   $('tracklist').replaceChildren(...album.tracks.map((t, i) => {
     const li = document.createElement('li');
@@ -393,7 +400,7 @@ function showNowPlaying(album) {
     if (t.explicit) {
       const e = document.createElement('abbr');
       e.className = 'explicit';
-      e.title = 'Explicit';
+      e.title = i18n.t('explicit');
       e.textContent = 'E';
       name.append(' ', e);
     }
@@ -409,7 +416,7 @@ function showNowPlaying(album) {
   const demo = album.source === 'demo';
   $('open-spotify').hidden = demo;
   $('open-spotify').href = album.url || 'https://open.spotify.com/';
-  $('now-kicker').textContent = demo ? 'Demo record · public domain' : 'Now playing';
+  $('now-kicker').textContent = i18n.t(demo ? 'now.demo' : 'now');
   updateTrackUI(true);
 }
 
@@ -433,7 +440,7 @@ function updateTrackUI(full) {
       b.classList.toggle('current', on);
       if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     }
-    document.title = `${t.name} · ${album.artists[0] ?? ''} — Turntable`;
+    document.title = i18n.t('tabTitle', { track: t.name, artist: album.artists[0] ?? '' });
     const cur = $('tracklist').querySelector('.current');
     const list = $('tracklist');
     if (cur && $('tracklist-wrap').open) {
@@ -585,7 +592,7 @@ async function renderLyrics() {
   if (!t) {
     lyricsFor = null; lyricsLines = null;
     $('lyrics-sub').textContent = '';
-    body.replaceChildren(message('Put a record on to see its lyrics.'));
+    body.replaceChildren(message(i18n.t('lyrics.noRecord')));
     return;
   }
   const key = `${album.id}:${now.index}`;
@@ -594,7 +601,7 @@ async function renderLyrics() {
   lyricsLines = null;
   lyricsCurrent = -1;
   $('lyrics-sub').textContent = `${t.name} · ${t.artists?.[0] ?? album.artists[0]}`;
-  body.replaceChildren(message('Looking for the lyrics…'));
+  body.replaceChildren(message(i18n.t('lyrics.looking')));
   let found = null;
   try {
     found = album.source === 'demo'
@@ -602,12 +609,12 @@ async function renderLyrics() {
       ? (t.lrc ? { synced: parseLrc(t.lrc), plain: '', instrumental: false } : { instrumental: true })
       : await findLyrics({ artist: t.artists?.[0] ?? album.artists[0], track: t.name, album: album.name, ms: t.ms });
   } catch (err) {
-    if (lyricsFor === key) body.replaceChildren(message(`Couldn’t reach the lyrics library (${err.message}).`));
+    if (lyricsFor === key) body.replaceChildren(message(i18n.t('lyrics.failed', { why: err.message })));
     return;
   }
   if (lyricsFor !== key) return;
-  if (!found) { body.replaceChildren(message('No lyrics found for this track.')); return; }
-  if (found.instrumental) { body.replaceChildren(message('♪ Instrumental ♪')); return; }
+  if (!found) { body.replaceChildren(message(i18n.t('lyrics.none'))); return; }
+  if (found.instrumental) { body.replaceChildren(message(i18n.t('lyrics.instrumental'))); return; }
   if (found.synced) {
     lyricsLines = found.synced;
     body.replaceChildren(...found.synced.map((l, i) => {
@@ -692,7 +699,7 @@ function showAlbumInfo(a = now.album, fromEl = null) {
   info.album = a;
   info.fromEl = fromEl;
   $('ai-cover').src = a.cover || a.thumb;
-  $('ai-cover').alt = `Cover of ${a.name}`;
+  $('ai-cover').alt = i18n.t('cover', { name: a.name });
   $('ai-title').textContent = a.name;
   $('ai-artist').textContent = a.artists.join(', ');
   $('ai-open').hidden = a.source === 'demo';
@@ -702,28 +709,29 @@ function showAlbumInfo(a = now.album, fromEl = null) {
   $('ai-close').className = playing ? 'primary-btn' : 'soft-btn';
   fillAlbumInfo(a);
   if (!a.tracks) {
-    $('ai-tracks-status').textContent = 'Pulling the inner sleeve out…';
+    $('ai-tracks-status').textContent = i18n.t('tracks.loading');
     fullAlbum(a).then((full) => {
       if (my !== info.job) return;
       info.album = full;
       fillAlbumInfo(full);
     }, (err) => {
       if (my !== info.job) return;
-      $('ai-tracks-status').textContent = `Couldn’t get the tracks: ${err.message}`;
+      $('ai-tracks-status').textContent = i18n.t('tracks.failed', { why: err.message });
     });
   }
   $('album-info').showModal();
   (playing ? $('ai-close') : $('ai-play')).focus();
 }
 
+const typeText = (type) => (['album', 'single', 'ep', 'compilation'].includes(type) ? i18n.t(`type.${type}`) : type);
 function fillAlbumInfo(a) {
   const tracks = a.tracks ?? null;
   const total = tracks ? tracks.reduce((t, x) => t + x.ms, 0) : 0;
   const facts = [
-    ['Released', formatDate(a.releaseDate) || a.year || '—'],
-    ['Type', a.type === 'single' ? (kindOf(a) === 'ep' ? 'EP' : 'Single') : ({ album: 'Album', compilation: 'Compilation' }[a.type] ?? a.type)],
-    ['Tracks', String(tracks?.length ?? a.totalTracks ?? '—')],
-    ['Length', tracks ? lengthText(total) : '…'],
+    [i18n.t('fact.released'), formatDate(a.releaseDate) || a.year || '—'],
+    [i18n.t('fact.type'), typeText(a.type === 'single' ? kindOf(a) : a.type)],
+    [i18n.t('tracks'), String(tracks?.length ?? a.totalTracks ?? '—')],
+    [i18n.t('fact.length'), tracks ? lengthText(total) : '…'],
   ];
   $('ai-facts').replaceChildren(...facts.map(([k, v]) => {
     const div = document.createElement('div');
@@ -734,9 +742,9 @@ function fillAlbumInfo(a) {
     div.append(dt, dd);
     return div;
   }));
-  $('ai-copy').textContent = (a.copyrights ?? []).join(' · ');
+  $('ai-copy').textContent = a.source === 'demo' ? i18n.t(`credit.${a.id}`) : (a.copyrights ?? []).join(' · ');
   if (!tracks) { $('ai-tracks').replaceChildren(); return; }
-  $('ai-tracks-status').textContent = tracks.length ? '' : 'No playable tracks.';
+  $('ai-tracks-status').textContent = tracks.length ? '' : i18n.t('tracks.none');
   const discs = new Set(tracks.map((t) => t.disc ?? 1)).size;
   const rows = [];
   let disc = null;
@@ -745,7 +753,7 @@ function fillAlbumInfo(a) {
       disc = t.disc;
       const h = document.createElement('li');
       h.className = 'ai-disc';
-      h.textContent = `Disc ${disc}`;
+      h.textContent = i18n.t('disc', { n: disc });
       rows.push(h);
     }
     const li = document.createElement('li');
@@ -757,7 +765,7 @@ function fillAlbumInfo(a) {
     if (t.explicit) {
       const e = document.createElement('abbr');
       e.className = 'ai-explicit';
-      e.title = 'Explicit';
+      e.title = i18n.t('explicit');
       e.textContent = 'E';
       name.append(e);
     }
@@ -779,8 +787,8 @@ $('ai-play').addEventListener('click', () => {
 });
 
 function formatDate(s) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s ?? '')) return /^\d{4}-\d{2}$/.test(s ?? '') ? new Date(`${s}-01T12:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long' }) : '';
-  return new Date(`${s}T12:00`).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s ?? '')) return /^\d{4}-\d{2}$/.test(s ?? '') ? new Date(`${s}-01T12:00`).toLocaleDateString(i18n.locale(), { year: 'numeric', month: 'long' }) : '';
+  return new Date(`${s}T12:00`).toLocaleDateString(i18n.locale(), { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
 // ───────── The crate: search and results ─────────
@@ -816,11 +824,11 @@ function cardFor(album) {
   if (album.type && album.type !== 'album') {
     const tag = document.createElement('span');
     tag.className = 'card-type';
-    tag.textContent = album.type === 'single' ? (album.totalTracks > 3 ? 'EP' : 'Single') : 'Compilation';
+    tag.textContent = typeText(album.type === 'single' ? (album.totalTracks > 3 ? 'ep' : 'single') : 'compilation');
     meta.append(tag);
   }
   b.append(sleeve, meta);
-  b.setAttribute('aria-label', `Play ${album.name} by ${album.artists.join(', ')}`);
+  b.setAttribute('aria-label', i18n.t('card.play', { name: album.name, artist: album.artists.join(', ') }));
   b.addEventListener('click', () => {
     if (now.album?.id === album.id && now.mode !== 'empty') {
       if (now.mode === 'paused' || now.mode === 'ended') resume();
@@ -832,8 +840,8 @@ function cardFor(album) {
   const tl = document.createElement('button');
   tl.type = 'button';
   tl.className = 'card-tracks';
-  tl.title = 'Track list';
-  tl.setAttribute('aria-label', `Track list for ${album.name}`);
+  tl.title = i18n.t('card.tracks');
+  tl.setAttribute('aria-label', i18n.t('card.tracksOf', { name: album.name }));
   tl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/></svg>';
   tl.addEventListener('click', () => showAlbumInfo(album, img));
   li.append(b, tl);
@@ -863,9 +871,6 @@ function artistLine(album, t) {
   s.textContent = by;
   return s;
 }
-const KIND_TEXT = { all: 'Records', album: 'Albums', single: 'Singles', ep: 'EPs' };
-const kindLower = (k) => (k === 'ep' ? 'EPs' : KIND_TEXT[k].toLowerCase());
-
 function renderResults(append = false) {
   const list = $('results');
   const items = append ? search.items.slice(list.children.length) : search.items;
@@ -874,7 +879,10 @@ function renderResults(append = false) {
   $('more').hidden = !search.next;
 }
 
-function setStatus(text) { $('crate-status').textContent = text; }
+// Both take a function that gives the text
+const setStatus = (text) => say('crate-status', text);
+const setSub = (text) => say('crate-sub', text);
+const nothing = () => '';
 
 async function runSearch(q, { more = false } = {}) {
   q = q.trim();
@@ -883,15 +891,15 @@ async function runSearch(q, { more = false } = {}) {
     const found = demoAlbums().filter((a) => `${a.name} ${a.artists.join(' ')}`.toLowerCase().includes(q.toLowerCase()));
     search.items = (found.length ? found : demoAlbums()).filter(wanted);
     search.next = false;
-    $('crate-sub').textContent = found.length ? 'Demo records' : 'Connect Spotify to search every album. Meanwhile, the demo records:';
-    setStatus('');
+    setSub(() => i18n.t(found.length ? 'demo.records' : 'demo.meanwhile'));
+    setStatus(nothing);
     renderResults();
     pulseConnect();
     return;
   }
   write(KEYS.last, q);
   if (!more) { search.q = q; search.offset = 0; search.items = []; }
-  setStatus(more ? 'Digging deeper…' : 'Flipping through the crates…');
+  setStatus(() => i18n.t(more ? 'searchingMore' : 'searching'));
   $('more').disabled = true;
   try {
     let page;
@@ -908,11 +916,12 @@ async function runSearch(q, { more = false } = {}) {
     } while (page.next && added < 4 && search.offset < (settings.kind === 'all' || settings.kind === 'album' ? 60 : 100));
     search.next = page.next;
     search.kind = 'search';
-    $('crate-sub').textContent = search.items.length ? `${KIND_TEXT[settings.kind]} for “${search.q}”` : '';
-    setStatus(search.items.length ? '' : `No ${kindLower(settings.kind)} found for “${search.q}”.`);
+    const { kind } = settings, any = search.items.length > 0;
+    setSub(any ? () => i18n.t(`found.${kind}`, { q: search.q }) : nothing);
+    setStatus(any ? nothing : () => i18n.t(`none.${kind}`, { q: search.q }));
     renderResults(more);
   } catch (err) {
-    setStatus(`Search failed: ${err.message}`);
+    setStatus(() => i18n.t('searchFailed', { why: err.message }));
     if (err instanceof spotify.AuthError) setConnected(false);
   } finally {
     $('more').disabled = false;
@@ -921,29 +930,30 @@ async function runSearch(q, { more = false } = {}) {
 
 async function showHomeCrate() {
   $('more').hidden = true;
-  setStatus('');
+  setStatus(nothing);
+  const { kind } = settings;
   if (!connected) {
     search.items = demoAlbums().filter(wanted);
     search.next = false;
     search.kind = 'demo';
-    $('crate-sub').textContent = 'Demo records';
-    setStatus(search.items.length ? '' : `No demo ${kindLower(settings.kind)}.`);
+    setSub(() => i18n.t('demo.records'));
+    setStatus(search.items.length ? nothing : () => i18n.t(`noDemo.${kind}`));
     renderResults();
     return;
   }
-  $('crate-sub').textContent = 'Your albums';
-  setStatus('Loading your albums…');
+  setSub(() => i18n.t('yours'));
+  setStatus(() => i18n.t('yours.loading'));
   try {
     const page = await spotify.savedAlbums(0);
     search.items = page.items.filter(wanted);
     search.next = false;
     search.kind = 'saved';
-    setStatus(search.items.length ? '' : page.items.length ? `None of your saved albums are ${kindLower(settings.kind)}. Search for some above.` : 'Search for any album above.');
-    if (!search.items.length) $('crate-sub').textContent = '';
+    setStatus(search.items.length ? nothing : page.items.length ? () => i18n.t(`noSaved.${kind}`) : () => i18n.t('searchAny'));
+    if (!search.items.length) setSub(nothing);
     renderResults();
   } catch (err) {
-    setStatus('Search for any album above.');
-    $('crate-sub').textContent = '';
+    setStatus(() => i18n.t('searchAny'));
+    setSub(nothing);
     $('results').replaceChildren();
   }
 }
@@ -987,14 +997,16 @@ function setConnected(on) {
   document.body.classList.toggle('connected', on);
   $('connect').hidden = on;
   $('disconnect').hidden = !on;
-  $('settings-connect').textContent = on ? 'Reconnect' : 'Connect Spotify';
-  $('now-hint-text').textContent = on
-    ? 'Search for an album, then click it to put it on.'
-    : 'Click a demo record to hear it, or connect Spotify to play any album.';
-  $('account').textContent = on
-    ? (account ? `Connected as ${account.display_name || account.id}${account.product && account.product !== 'premium' ? ' (playing music needs Premium)' : ''}.` : 'Connected.')
-    : 'Not connected.';
+  showConnection();
   if (!on) { account = null; spotify.signOut(); }
+}
+
+function showConnection() {
+  $('settings-connect').textContent = i18n.t(connected ? 'reconnect' : 'connect');
+  $('now-hint-text').textContent = i18n.t(connected ? 'pick.search' : 'pick.demo');
+  const name = account?.display_name || account?.id;
+  $('account').textContent = !connected ? i18n.t('account.off') : !account ? i18n.t('account.on')
+    : i18n.t(account.product && account.product !== 'premium' ? 'account.free' : 'account.as', { name });
 }
 
 async function connect() {
@@ -1003,11 +1015,11 @@ async function connect() {
     openSettings();
     $('client-id').focus();
     $('settings').querySelector('.howto').open = true;
-    toast('First paste your Spotify Client ID.');
+    toast(i18n.t('clientId.first'));
     return;
   }
   if (spotify.isLocalhostName()) {
-    toast('Spotify won’t sign in on “localhost”. Opening 127.0.0.1 instead…', 2500);
+    toast(i18n.t('localhost.moving'), 2500);
     await wait(1200);
     location.assign(location.href.replace('//localhost', '//127.0.0.1'));
     return;
@@ -1026,7 +1038,7 @@ $('disconnect').addEventListener('click', async () => {
   setConnected(false);
   fillDevices();
   showHomeCrate();
-  toast('Disconnected from Spotify.');
+  toast(i18n.t('spotify.disconnected'));
 });
 
 // ───────── Settings ─────────
@@ -1060,7 +1072,7 @@ function fillSettingsForm() {
 async function fillDevices() {
   const sel = $('device');
   const keep = settings.device;
-  const options = [new Option('This browser', 'browser')];
+  const options = [new Option(i18n.t('device.browser'), 'browser')];
   if (connected) {
     try {
       const list = await spotify.devices();
@@ -1070,7 +1082,7 @@ async function fillDevices() {
       }
     } catch { /* keep just the browser */ }
   }
-  if (keep !== 'browser' && !options.some((o) => o.value === keep)) options.push(new Option('Your last device (not online now)', keep));
+  if (keep !== 'browser' && !options.some((o) => o.value === keep)) options.push(new Option(i18n.t('device.last'), keep));
   sel.replaceChildren(...options);
   sel.value = keep;
   sel.disabled = !connected;
@@ -1102,8 +1114,8 @@ $('client-id').addEventListener('change', () => {
   if (auth && auth.clientId !== settings.clientId) { setConnected(false); showHomeCrate(); }
 });
 $('copy-redirect').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('redirect-uri').textContent); toast('Copied the Redirect URI.'); }
-  catch { toast('Couldn’t copy. Select it and copy it yourself.'); }
+  try { await navigator.clipboard.writeText($('redirect-uri').textContent); toast(i18n.t('copied')); }
+  catch { toast(i18n.t('copyFailed')); }
 });
 $('finish').addEventListener('change', (e) => update({ finish: e.target.value }));
 $('vinyl').addEventListener('change', (e) => update({ vinyl: e.target.value }));
@@ -1152,7 +1164,7 @@ $('device').addEventListener('change', async (e) => {
       await eng.connect();
       now.quietUntil = performance.now() + 4000;
       await eng.play(now.album, index, positionMs);
-      toast(settings.device === 'browser' ? 'Now playing in this browser.' : `Now playing on ${e.target.selectedOptions[0].textContent}.`);
+      toast(settings.device === 'browser' ? i18n.t('device.nowHere') : i18n.t('device.nowOn', { name: e.target.selectedOptions[0].textContent }));
     } catch (err) { onEngineError(err); }
   }
 });
@@ -1172,10 +1184,24 @@ function syncSchemeControl() {
   for (const input of document.querySelectorAll('input[name="scheme"]')) input.checked = input.value === value;
 }
 function updateSchemeLabel() {
-  $('scheme-system').textContent = `System (now ${darkQuery.matches ? 'dark' : 'light'})`;
+  $('scheme-system').textContent = i18n.t(darkQuery.matches ? 'scheme.nowDark' : 'scheme.nowLight');
 }
 $('scheme').addEventListener('change', (e) => setScheme(e.target.value));
 darkQuery.addEventListener('change', updateSchemeLabel);
+
+// ───────── Language ─────────
+i18n.languagePicker($('lang'), () => {
+  fillSettingsForm();
+  fillDevices();
+  showConnection();
+  showRepeat();
+  showFull();
+  setMode(now.mode);
+  showNowPlaying(now.album);
+  for (const [id, text] of said) $(id).textContent = text();
+  renderResults();
+  if (!lyricsPanel.hidden && !lyricsLines) { lyricsFor = null; renderLyrics(); }
+});
 
 // ───────── Controls ─────────
 $('play').addEventListener('click', () => {
@@ -1217,8 +1243,8 @@ function showFull() {
   requestAnimationFrame(layoutFull);   // once the screen has settled
   const on = fullOn();
   $('stage-full').classList.toggle('on', on);
-  $('stage-full').setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
-  $('stage-full').title = on ? 'Leave full screen (F or Esc)' : 'Full screen (F)';
+  $('stage-full').setAttribute('aria-label', i18n.t(on ? 'full.leave' : 'full'));
+  $('stage-full').title = i18n.t(on ? 'full.leaveHint' : 'full.hint');
 }
 $('stage-full').hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 $('stage-full').addEventListener('click', toggleFull);
@@ -1226,12 +1252,12 @@ document.addEventListener('fullscreenchange', showFull);
 document.addEventListener('webkitfullscreenchange', showFull);
 
 // Repeat: off → the whole album → this song → off
-const REPEAT_TEXT = { off: 'off', album: 'the whole album', track: 'this song' };
 function showRepeat() {
   const b = $('repeat');
   b.dataset.repeat = settings.repeat;
-  b.setAttribute('aria-label', `Repeat: ${REPEAT_TEXT[settings.repeat]}`);
-  b.title = `Repeat: ${REPEAT_TEXT[settings.repeat]} (R)`;
+  const text = i18n.t(`repeat.${settings.repeat}`);
+  b.setAttribute('aria-label', text);
+  b.title = `${text} (R)`;
 }
 function cycleRepeat() {
   const next = { off: 'album', album: 'track', track: 'off' }[settings.repeat] ?? 'off';
@@ -1239,7 +1265,7 @@ function cycleRepeat() {
   demoEngine.setRepeat(next);
   spotifyEngineCache?.engine.setRepeat(next);
   showRepeat();
-  toast(`Repeat: ${REPEAT_TEXT[next]}`);
+  toast(i18n.t(`repeat.${next}`));
 }
 $('repeat').addEventListener('click', cycleRepeat);
 demoEngine.repeat = settings.repeat;
@@ -1325,7 +1351,7 @@ $('speed-45').addEventListener('click', () => setSpeed(45));
 function firstRecordHint() {
   const first = $('results').querySelector('.album-card');
   if (first) { first.focus(); first.classList.add('wiggle'); setTimeout(() => first.classList.remove('wiggle'), 900); }
-  toast('Pick a record first.');
+  toast(i18n.t('pick.first'));
 }
 
 addEventListener('keydown', (e) => {
@@ -1400,18 +1426,18 @@ function wireInstall() {
     try {
       if (supportsWebInstall) {
         await navigator.install();
-        toast('App installed.');
+        toast(i18n.t('installed'));
         button.hidden = true;
       } else if (deferredPrompt) {
         const promptEvent = deferredPrompt;
         deferredPrompt = undefined;
         await promptEvent.prompt();
         const { outcome } = await promptEvent.userChoice;
-        toast(outcome === 'accepted' ? 'App installed.' : 'Installation was cancelled.');
+        toast(outcome === 'accepted' ? i18n.t('installed') : i18n.t('installCancelled'));
         if (!deferredPrompt) button.hidden = true;
       }
     } catch (error) {
-      if (error.name === 'AbortError') toast('Installation was cancelled.');
+      if (error.name === 'AbortError') toast(i18n.t('installCancelled'));
       else console.error(error);
     } finally {
       button.removeAttribute('aria-disabled');
@@ -1453,21 +1479,21 @@ async function init() {
   });
 
   const result = await spotify.completeSignIn();
-  if (result instanceof Error) toast(`Couldn’t connect to Spotify: ${result.message}`, 6000);
-  else if (result === 'denied') toast('Spotify connection cancelled.');
+  if (result instanceof Error) toast(i18n.t('spotify.connectFailed', { why: result.message }), 6000);
+  else if (result === 'denied') toast(i18n.t('spotify.cancelled'));
 
   if (spotify.hasSession()) {
     try {
       account = await spotify.me();
       setConnected(true);
-      if (result === 'signed-in') toast(`Connected to Spotify${account?.display_name ? ` as ${account.display_name}` : ''}.`);
-      if (account?.product && account.product !== 'premium') toast('You’re connected, but playing music needs Spotify Premium.', 6000);
+      if (result === 'signed-in') toast(account?.display_name ? i18n.t('spotify.connectedAs', { name: account.display_name }) : i18n.t('spotify.connected'));
+      if (account?.product && account.product !== 'premium') toast(i18n.t('spotify.needsPremium'), 6000);
       // Start the browser player early, so it's ready by the first click.
       if (settings.device === 'browser') spotifyEngine().connect().catch((err) => console.warn(err));
     } catch (err) {
       console.warn(err);
       const auth = err instanceof spotify.AuthError || err.status === 401 || err.status === 403;
-      if (err.status === 403) toast('Spotify refused this account. In Development Mode, add it under User Management in your Spotify app.', 8000);
+      if (err.status === 403) toast(i18n.t('spotify.refused'), 8000);
       setConnected(!auth);
     }
   } else {

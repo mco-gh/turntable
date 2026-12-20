@@ -72,11 +72,11 @@ const caruso = () => {
 
 const track = (name, file, ms, more = {}) => ({ name, src: `music/${file}`, ms, ...more });
 
+// Where each recording came from is in languages/, as credit.<id>.
 const ALBUMS = [
   {
     id: 'demo-bach', name: 'Bach: Goldberg Variations (Selections)', artists: ['Kimiko Ishizaka'], year: '2012', type: 'album', cover: goldberg(),
     label: 'Open Goldberg Variations',
-    copyrights: ['Recorded in 2012 by Kimiko Ishizaka for the Open Goldberg Variations and dedicated to the public domain (CC0). Via Wikimedia Commons.'],
     tracks: [
       track('Aria', 'bach-1.m4a', 299618, { instrumental: true }),
       track('Variation 1', 'bach-2.m4a', 115507, { instrumental: true }),
@@ -86,7 +86,6 @@ const ALBUMS = [
   {
     id: 'demo-chopin', name: 'Chopin: Nocturnes', artists: ['Frédéric Chopin'], year: '', type: 'album', cover: nocturnes(),
     label: 'Musopen',
-    copyrights: ['Recordings from Musopen, dedicated to the public domain (CC0). Via Wikimedia Commons.'],
     tracks: [
       track('Nocturne in F major, Op. 15 No. 1', 'chopin-1.m4a', 305622, { instrumental: true, artists: ['Musopen'] }),
       track('Nocturne in G major, Op. 37 No. 2', 'chopin-2.m4a', 371508, { instrumental: true, artists: ['Olga Gurevich'] }),
@@ -96,7 +95,6 @@ const ALBUMS = [
   {
     id: 'demo-jazz', name: 'Ragtime to Jazz, 1906–1924', artists: ['Various Artists'], year: '1906–1924', type: 'compilation', cover: ragtime(),
     label: 'Shellac Reissues',
-    copyrights: ['Recordings from 1906 to 1924, in the public domain in the United States. Via Wikimedia Commons. The songs on tracks 2 to 4 are still under copyright in some other countries.'],
     tracks: [
       track('Maple Leaf Rag', 'jazz-1.m4a', 114910, { instrumental: true, artists: ['United States Marine Band'] }),
       track('Krooked Blues', 'jazz-2.m4a', 174800, { instrumental: true, artists: ["King Oliver's Creole Jazz Band", 'Louis Armstrong'] }),
@@ -107,7 +105,6 @@ const ALBUMS = [
   {
     id: 'demo-caruso', name: 'Recondita armonia / Ombra mai fu', artists: ['Enrico Caruso'], year: '1909', type: 'single', cover: caruso(),
     label: 'Victor',
-    copyrights: ['Enrico Caruso’s recordings of 1909 and 1920, in the public domain. Via Wikimedia Commons.'],
     tracks: [
       track('Recondita armonia (Tosca)', 'caruso-1.m4a', 145021),
       track('Ombra mai fu (Serse)', 'caruso-2.m4a', 255721),

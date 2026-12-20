@@ -79,6 +79,8 @@ Then open http://127.0.0.1:4174/turntable/. The service worker isn't registered 
 | `labels.js` | real record labels: MusicBrainz search, Cover Art Archive photos, finding the label in the photo |
 | `sound.js` | Web Audio crackle, needle drop and tick |
 | `store.js` | settings and localStorage |
+| `languages/`, `i18n.js` | all the text, in English, French, Spanish and German, and what puts it on the page |
+| `build/check-i18n.mjs` | finds missing or mismatched translations; run it after changing any text |
 | `sw.js`, `manifest.webmanifest`, `icons/` | offline support and installing |
 
 Icons are rendered from `icons/icon.svg` and `build/icons/full-bleed.svg` with
