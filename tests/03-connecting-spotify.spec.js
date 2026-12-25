@@ -33,10 +33,13 @@ test('without Premium, it says why nothing plays', async ({ page }) => {
   await fakeSpotify(page, { premium: false });
   await openApp(page);
   await connect(page);
-  await expect(page.getByText('You’re connected, but playing music needs Spotify Premium.')).toBeVisible();
+  // Said twice in a row: by the app, then by Spotify's player, whose message replaces it.
+  const needsPremium = page.getByText(/playing music needs Spotify Premium\./i);
+  await expect(needsPremium).toHaveCSS('opacity', '1');
+  await expect(needsPremium).toHaveCSS('opacity', '0', { timeout: 10000 }); // messages fade away
   await page.getByRole('searchbox', { name: 'Search Spotify for an album' }).fill('ana lima');
   await button(page, 'Search').click();
   await button(page, 'Play Harbor by Ana Lima').click();
-  await expect(page.getByText('Playing music needs Spotify Premium.')).toBeVisible();
+  await expect(needsPremium).toHaveCSS('opacity', '1');
   await expect(button(page, 'Play')).toBeVisible();
 });

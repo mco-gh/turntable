@@ -16,10 +16,10 @@ test('click a record, and it is put on and plays', async ({ page }) => {
   await expect(button(page, 'Play')).toBeVisible();
   const at = await position(page);
   await page.waitForTimeout(3500); // long enough for the app to notice music that has not really stopped
-  expect(await position(page)).toBe(at);
+  expect(await position(page)).toBeLessThanOrEqual(at + 1); // it may settle on the exact moment, just into the next second
   await button(page, 'Play').click();
   await expectPlaying(page, '1. Aria');
-  await expect.poll(() => position(page)).toBeGreaterThan(at);
+  await expect.poll(() => position(page)).toBeGreaterThan(at + 1);
 
   await button(page, 'Put the record away').click();
   await expect(page.getByText('Pick a record.')).toBeVisible({ timeout: 15000 });
