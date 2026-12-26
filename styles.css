@@ -5,7 +5,7 @@
   --surface-l: #fffaf1;   --surface-d: #251a2c;
   --sunken-l: #f3e3c9;    --sunken-d: #33253c;
   --text-l: #2b1a12;      --text-d: #fbefe3;
-  --muted-l: #7c6352;     --muted-d: #bca8b9;
+  --muted-l: #765d4c;     --muted-d: #bca8b9;
   --border-l: #ead6b8;    --border-d: #45334f;
   --accent-l: #c9461a;    --accent-d: #ff8a4c;
   --on-accent-l: #ffffff; --on-accent-d: #2b0f02;
@@ -111,7 +111,7 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; 
 .credit a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .credit a:hover { text-decoration: underline; }
 .credit-links { display: flex; flex-wrap: wrap; column-gap: 0.9em; }
-.apps-link { display: block; inline-size: fit-content; margin-block-start: 0.15rem; white-space: nowrap; }
+.apps-link { display: flex; align-items: center; min-block-size: 24px; inline-size: fit-content; white-space: nowrap; }
 .apps-link svg { display: inline; inline-size: 1.05em; block-size: 1.05em; margin-inline-end: 0.25em; vertical-align: -0.18em; stroke-width: 2.2; }
 
 .header-actions { display: flex; gap: 0.5rem; }
